@@ -14,7 +14,11 @@ function createUrl(url, queryOptions) {
 
 }
 
-export default (url, options = { body: {}, query: {} }) => {
+export default function useFetch(url, options = {}) {
+    const requestUrl = createUrl(url, options.query ?? {});
+    const method = options.method || "GET";
+    const body = method === "GET" ? undefined : JSON.stringify(options.body);
+
     const [data, setData] = useState({
         response: null,
         error: false,
@@ -22,13 +26,13 @@ export default (url, options = { body: {}, query: {} }) => {
     });
 
     useEffect(() => {
-        setData({ ...data, error: null, loading: true });
-        fetch(createUrl(url, options.query), {
-            method: options.method || "GET",
+        setData(previous => ({ ...previous, error: null, loading: true }));
+        fetch(requestUrl, {
+            method,
             headers: {
                 "Content-Type": "application/json",
             },
-            body: options.method !== "GET" && JSON.stringify(options.body),
+            body,
         })
             .then(res => {
                 if (!res.ok) {
@@ -68,9 +72,7 @@ export default (url, options = { body: {}, query: {} }) => {
                     });
                 }
             });
-    }, [url, JSON.stringify(options)]);
+    }, [requestUrl, method, body]);
 
     return data;
-};
-
-
+}
