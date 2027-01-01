@@ -13,8 +13,7 @@ import CssBaseline from '@mui/material/CssBaseline';
 import {
   BrowserRouter as Router,
   Routes,
-  Route,
-  useParams
+  Route
 } from "react-router-dom";
 
 
@@ -41,7 +40,7 @@ function App() {
           <Route path="/txns/:categoryID" element={<TransactionList />} />
           <Route path="/txns" element={<TransactionList />} />
           <Route path="/" element={<CategorySummaries />} />
-          <Route path="/categorydetail/:categoryId" element={<CategoryDetailHelper />} />
+          <Route path="/categorydetail/:categoryId" element={<CategoryDetail />} />
           <Route path="/txn/:txnID" element={<TransactionDetail />} />
           <Route path="/budget/" element={<EditBudget />} />
           <Route path="/bigpicture/" element={<BigPicture />} />
@@ -50,11 +49,6 @@ function App() {
       </Router>
     </ThemeProvider>
   );
-}
-
-function CategoryDetailHelper() {
-  const { categoryId } = useParams();
-  return <CategoryDetail categoryId={categoryId} />
 }
 
 export default App;

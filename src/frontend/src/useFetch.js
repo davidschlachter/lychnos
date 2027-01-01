@@ -26,52 +26,33 @@ export default function useFetch(url, options = {}) {
     });
 
     useEffect(() => {
-        setData(previous => ({ ...previous, error: null, loading: true }));
-        fetch(requestUrl, {
-            method,
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body,
-        })
-            .then(res => {
-                if (!res.ok) {
-                    return Promise.reject(res);
-                }
-                return res.json();
-            })
-            .then(result => {
-                setData({
-                    response: result,
-                    error: false,
-                    loading: false,
+        const controller = new AbortController();
+        const { signal } = controller;
+
+        async function load() {
+            setData({ response: null, error: false, loading: true });
+            try {
+                const result = await fetch(requestUrl, {
+                    method,
+                    headers: { "Content-Type": "application/json" },
+                    body,
+                    signal,
                 });
-            })
-            .catch(error => {
-                var error_message = `Status ${error.status} (${error.statusText})`;
-                if (typeof error.text === "function") {
-                    error.text().then(textError => {
-                        error_message += `; Message: ${textError}`;
-                        setData({
-                            response: null,
-                            error: error_message,
-                            loading: false,
-                        });
-                    }).catch(genericError => {
-                        setData({
-                            response: null,
-                            error: `Parsing error message: ${genericError}`,
-                            loading: false,
-                        });
-                    });
-                } else {
-                    setData({
-                        response: null,
-                        error: error_message += `; Fetch error: ${error}`,
-                        loading: false,
-                    });
+                if (!result.ok) {
+                    const message = await result.text();
+                    throw new Error(`Status ${result.status} (${result.statusText}); Message: ${message}`);
                 }
-            });
+                const response = await result.json();
+                if (!signal.aborted) setData({ response, error: false, loading: false });
+            } catch (error) {
+                if (!signal.aborted) {
+                    setData({ response: null, error: error.message || String(error), loading: false });
+                }
+            }
+        }
+
+        load();
+        return () => controller.abort();
     }, [requestUrl, method, body]);
 
     return data;
