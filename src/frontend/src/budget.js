@@ -39,25 +39,15 @@ export function sortSummaries(rows) {
     return [...rows].sort((a, b) => key(a) - key(b));
 }
 
-export function monthlyTotal({ earned, spent }) {
-    return Math.round(earned + spent);
-}
-
-export function categoryActivity(totals) {
-    const total = totals.reduce((sum, month) => sum + monthlyTotal(month), 0);
-    return { total, earned: total > 0 };
-}
-
 export function monthlyRemaining(amount, sum, percent) {
     // In the final month, show the full balance.
     const months = percent > 91.667 ? 1 : 12 * (1 - percent / 100);
-    const rounded = Math.round((amount - sum) / months);
-    const exceeded = Math.sign(rounded) !== Math.sign(amount);
-    const magnitude = Math.abs(rounded);
+    const remaining = (amount - sum) / months;
+    const value = amount < 0 ? -remaining : remaining;
     return {
-        value: magnitude < 2 ? 0 : exceeded ? -magnitude : magnitude,
-        reachedIncomeGoal: amount > 0 && exceeded && (rounded !== 0 || percent > 91.667),
-        overspent: amount < 0 && exceeded && magnitude > 10,
+        value,
+        reachedIncomeGoal: amount > 0 && sum >= amount,
+        overspent: amount < 0 && value < -10,
     };
 }
 
@@ -71,7 +61,7 @@ export function dailyBalance(actual, budget, percent) {
         else status = Math.abs(actual) > Math.abs(expected) + Math.abs(budget) / 12
             ? 'danger' : 'caution';
     }
-    return { ahead, status, difference: Math.round(Math.abs(actual - expected)) };
+    return { ahead, status, difference: Math.abs(actual - expected) };
 }
 
 export function budgetProgress(amount, sum, percent) {

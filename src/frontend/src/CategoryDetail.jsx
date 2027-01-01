@@ -1,6 +1,5 @@
 import useToday from './useToday';
 import { elapsedPercent, reportMonth } from './dates';
-import { categoryActivity, monthlyTotal } from './budget';
 import * as api from './api';
 import useFetch from './useFetch';
 import AmountLeft from './AmountLeft';
@@ -38,8 +37,7 @@ export default function CategoryDetail() {
     }
 
     const timeSpent = elapsedPercent(detail, today);
-    const { total: totalSpent, earned } = categoryActivity(detail.totals);
-    const actualLabel = earned ? 'Earned so far' : 'Spent so far';
+    const actualLabel = detail.sum > 0 ? 'Earned so far' : 'Spent so far';
 
     return (
         <>
@@ -49,8 +47,8 @@ export default function CategoryDetail() {
                     {detail.name}
                 </Typography>
                 <Typography variant="subtitle1" component="div" align="center" gutterBottom>
-                    Budgeted: {detail.amount}, {actualLabel}: {totalSpent}<br />
-                    Left per month: <AmountLeft amount={detail.amount} sum={totalSpent} timeSpent={timeSpent} />{"; Left today: "} <LeftToday actual={totalSpent} budgetted={detail.amount} timeSpent={timeSpent} />
+                    Budgeted: {detail.amount}, {actualLabel}: {Math.round(detail.sum)}<br />
+                    Left per month: <AmountLeft amount={detail.amount} sum={detail.sum} timeSpent={timeSpent} />{"; Left today: "} <LeftToday actual={detail.sum} budgetted={detail.amount} timeSpent={timeSpent} />
                 </Typography>
                 <div style={{ "width": "100%" }}>
                     <FillBar amount={detail.amount} sum={detail.sum} now={timeSpent}></FillBar>
@@ -72,7 +70,7 @@ export default function CategoryDetail() {
                                         <TableCell>
                                             <Link to={`/txns/${detail.id}?${query}`}>{label}</Link>
                                         </TableCell>
-                                        <TableCell>{monthlyTotal(item)}</TableCell>
+                                        <TableCell>{Math.round(item.earned + item.spent)}</TableCell>
                                     </TableRow>
                                 );
                             })}

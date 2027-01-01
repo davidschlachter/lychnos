@@ -10,5 +10,6 @@ const classes = {
 
 export default function LeftToday({ actual, budgetted, timeSpent }) {
     const { ahead, status, difference } = dailyBalance(actual, budgetted, timeSpent);
-    return <span className={classes[status]}>{ahead && '−'}{difference}</span>;
+    const rounded = Math.round(difference);
+    return <span className={classes[status]}>{ahead && rounded > 0 && '−'}{rounded}</span>;
 }

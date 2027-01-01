@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import {
-    budgetProgress, budgetTotals, categoryActivity, createBudget, dailyBalance,
+    budgetProgress, budgetTotals, createBudget, dailyBalance,
     monthlyBudget, monthlyRemaining, sortSummaries,
 } from './budget';
 
@@ -31,9 +31,13 @@ test('expense warnings allow one month ahead and distinguish income', () => {
     expect(budgetProgress(0, 0, 50).width).toBe(0);
 });
 
-test('orders summaries without changing the input and sums displayed months', () => {
+test('orders summaries without changing the input', () => {
     const rows = Object.freeze([{ amount: 20, sum: 10 }, { amount: -10, sum: -30 }]);
     expect(sortSummaries(rows)).toEqual([rows[1], rows[0]]);
-    expect(categoryActivity([{ earned: 1, spent: -20.4 }, { earned: 0, spent: -5 }]))
-        .toEqual({ total: -24, earned: false });
+});
+
+test('fractional balances determine status before display rounding', () => {
+    expect(monthlyRemaining(100, 99.75, 100)).toMatchObject({ value: 0.25, reachedIncomeGoal: false });
+    expect(monthlyRemaining(-100, -110.25, 100)).toMatchObject({ value: -10.25, overspent: true });
+    expect(dailyBalance(-99.75, -100, 100).difference).toBe(0.25);
 });
