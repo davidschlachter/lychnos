@@ -24,3 +24,6 @@ yarn-error.log*
 
 # individual account icons
 /public/account_icons
+
+/src/assets/account_icons/*.png
+!/src/assets/account_icons/0.png
