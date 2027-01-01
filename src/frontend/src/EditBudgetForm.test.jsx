@@ -90,3 +90,13 @@ test('newly enabled categories drive both totals and submitted amounts', async (
     await screen.findByRole('alert');
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toContainEqual({ category: 3, amount: '-120.50' });
 });
+
+test('starts both budget requests before either resolves', () => {
+    axios.mockClear();
+    axios.mockImplementationOnce(() => new Promise(() => {}))
+        .mockImplementationOnce(() => new Promise(() => {}));
+    render(<MemoryRouter><EditBudget /></MemoryRouter>);
+    expect(axios.mock.calls.map(([url]) => url).sort()).toEqual([
+        '/api/categories/', '/api/categorybudgets/',
+    ]);
+});

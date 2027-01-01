@@ -1,4 +1,5 @@
 import * as React from 'react';
+import useFetch from './useFetch';
 import AccountsInput from "./AccountsInput";
 import CategoriesInput from "./CategoriesInput";
 import Header from './Header';
@@ -8,7 +9,24 @@ import SaveIcon from '@mui/icons-material/Save';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 
+function accountOptions(response) {
+    // Keep the first account for each name, in API order.
+    const accountsByName = (response ?? []).reduce((accounts, { attributes }) => {
+        if (!accounts.has(attributes.name)) accounts.set(attributes.name, attributes);
+        return accounts;
+    }, new Map());
+    return Array.from(accountsByName.values(), account => ({
+        label: account.name,
+        displayName: account.type === 'asset'
+            ? `${account.name} ($${account.current_balance})`
+            : account.name,
+    }));
+}
+
 export default function NewTxn() {
+    const { response, loading, error } = useFetch('/api/accounts/?type=asset&type=revenue&type=expense');
+    const options = React.useMemo(() => accountOptions(response), [response]);
+    const accountProps = { options, loading, error };
     const [submitted, setSubmitted] = React.useState(false);
     function handleClick() {
         setSubmitted(true);
@@ -32,8 +50,8 @@ export default function NewTxn() {
                         margin="normal"
                         autoComplete="off"
                     />
-                    <AccountsInput name="source_name" label="Source account" />
-                    <AccountsInput name="destination_name" label="Destination account" />
+                    <AccountsInput {...accountProps} name="source_name" label="Source account" />
+                    <AccountsInput {...accountProps} name="destination_name" label="Destination account" />
                     <TextField
                         required
                         id="date"

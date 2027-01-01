@@ -1,56 +1,25 @@
-import useFetch from "./useFetch";
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import TextField from '@mui/material/TextField';
 
-export default function AccountsInput(props) {
-    const { response, error, loading } = useFetch(
-        "/api/accounts/?type=asset&type=revenue&type=expense",
-        {
-            query: {},
-        }
-    );
-
-    if (loading) {
+export default function AccountsInput({ name, label, options, loading, error }) {
+    if (loading || error) {
         return (
             <TextField
-                disabled
-                label={props.label}
+                disabled={loading}
+                label={label}
                 required
-                name={props.name}
+                name={name}
                 margin="normal"
                 variant="outlined"
             />
         );
     }
-    if (error) {
-        return (
-            <TextField
-                label={props.label}
-                required
-                name={props.name}
-                margin="normal"
-                variant="outlined"
-            />
-        );
-    }
-
-    // Keep the first account for each name, in API order.
-    const accountsByName = (response ?? []).reduce((accounts, { attributes }) => {
-        if (!accounts.has(attributes.name)) accounts.set(attributes.name, attributes);
-        return accounts;
-    }, new Map());
-    const options = Array.from(accountsByName.values(), account => ({
-        label: account.name,
-        displayName: account.type === 'asset'
-            ? `${account.name} ($${account.current_balance})`
-            : account.name,
-    }));
 
     return (
         <Autocomplete
             freeSolo
-            id={props.name}
+            id={name}
             openOnFocus
             options={options}
             getOptionLabel={(option) => option.label}
@@ -63,9 +32,9 @@ export default function AccountsInput(props) {
             renderInput={(params) => (
                 <TextField
                     {...params}
-                    label={props.label}
+                    label={label}
                     required
-                    name={props.name}
+                    name={name}
                     margin="normal"
                     variant="outlined"
                     autoComplete="off"
