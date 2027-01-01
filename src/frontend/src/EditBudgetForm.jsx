@@ -25,12 +25,10 @@ export default function EditBudgetForm({ budget, onChange }) {
     }
 
     const invalid = new Set();
-    const entries = [];
+    const enabledRows = budget.filter(row => row.enabled);
     let income = 0;
     let expenses = 0;
-    for (const { id, enabled, amount } of budget) {
-        if (!enabled) continue;
-        entries.push({ category: Number(id), amount });
+    for (const { id, amount } of enabledRows) {
         const value = Number(amount);
         if (!signedDecimal.test(amount) || !Number.isFinite(value)) invalid.add(id);
         else if (value > 0) income += value;
@@ -43,7 +41,9 @@ export default function EditBudgetForm({ budget, onChange }) {
         setStatus('saving');
         try {
             // The replacement API rejects empty arrays and skips zero amounts.
-            const payload = entries.length ? entries : [{ category: Number(budget[0].id), amount: '0' }];
+            const payload = enabledRows.length
+                ? enabledRows.map(({ id, amount }) => ({ category: Number(id), amount }))
+                : [{ category: Number(budget[0].id), amount: '0' }];
             const response = await fetch('/api/categorybudgets/', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

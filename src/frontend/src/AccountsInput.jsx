@@ -35,41 +35,29 @@ export default function AccountsInput(props) {
         );
     }
 
-    // Tidy up the autocomplete arrays
-    let raw_options = []
-    if (response) {
-        // Don't explode if we somehow don't get any accounts.
-        for (const e of response) {
-            let item = { label: e.attributes.name }
-            if (e.attributes.type === "asset") {
-                item.display_string = e.attributes.name + " ($" + e.attributes.current_balance + ")"
-            } else {
-                item.display_string = item.label
-            }
-            raw_options.push(item)
-        }
-    }
-    // Remove any duplicates
-    let account_options = []
-    let buffer = new Set()
-    for (const e of raw_options) {
-        if (!buffer.has(e.label)) {
-            buffer.add(e.label)
-            account_options.push(e)
-        }
-    }
+    // Keep the first account for each name, in API order.
+    const accountsByName = (response ?? []).reduce((accounts, { attributes }) => {
+        if (!accounts.has(attributes.name)) accounts.set(attributes.name, attributes);
+        return accounts;
+    }, new Map());
+    const options = Array.from(accountsByName.values(), account => ({
+        label: account.name,
+        displayName: account.type === 'asset'
+            ? `${account.name} ($${account.current_balance})`
+            : account.name,
+    }));
 
     return (
         <Autocomplete
             freeSolo
             id={props.name}
             openOnFocus
-            options={account_options}
+            options={options}
             getOptionLabel={(option) => option.label}
             autoComplete="off"
             renderOption={(props, option) => (
                 <Box component="li" {...props}>
-                    {option.display_string}
+                    {option.displayName}
                 </Box>
             )}
             renderInput={(params) => (

@@ -11,8 +11,8 @@ import {
 } from 'react-router-dom';
 
 export default function NavBar() {
-    const routeMatch = useRouteMatch(['/newTxn', '/txns', '/']);
-    const currentPage = routeMatch?.pattern?.path;
+    const { pathname } = useLocation();
+    const currentPage = ['/newTxn', '/txns', '/'].find(path => matchPath(path, pathname));
 
     return (
         <Paper sx={{ position: 'fixed', bottom: 0, left: 0, right: 0 }} elevation={3} style={{zIndex: 3}}>
@@ -26,18 +26,4 @@ export default function NavBar() {
             </BottomNavigation >
         </Paper >
     );
-}
-
-function useRouteMatch(patterns) {
-    const { pathname } = useLocation();
-
-    for (let i = 0; i < patterns.length; i += 1) {
-        const pattern = patterns[i];
-        const possibleMatch = matchPath(pattern, pathname);
-        if (possibleMatch !== null) {
-            return possibleMatch;
-        }
-    }
-
-    return null;
 }

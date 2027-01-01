@@ -60,18 +60,9 @@ export default function TransactionList() {
         return <div className="error">Error: {response.error}</div>;
     }
 
-    let txns;
-    if (typeof categoryID !== 'undefined') {
-        txns = [];
-        for (const t of response) {
-            if (t.attributes.transactions[0].category_id !== categoryID.toString()) {
-                continue;
-            }
-            txns.push(t);
-        }
-    } else {
-        txns = response;
-    }
+    const txns = categoryID === undefined
+        ? response
+        : response.filter(item => item.attributes.transactions[0].category_id === categoryID);
 
     return (
         <>
