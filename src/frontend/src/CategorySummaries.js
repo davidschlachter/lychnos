@@ -87,19 +87,7 @@ class CategorySummaries extends React.Component {
                     <Spinner />
                 </>
             );
-        } else if (typeof summaries_data === 'object' &&
-            !Array.isArray(summaries_data) &&
-            summaries_data !== null && "error" in summaries_data) {
-            return (
-                <>
-                    <Header back_visibility="hidden" title="Category summaries" budgetedit={true}></Header>
-                    <Box sx={{ p: 2, pb: 8 }}>
-                        <div>Error: {summaries_data.error}</div>
-                        <div>If no budget could be found, please <a href="budget/">create a budget for this year</a>.</div>
-                    </Box>
-                </>
-            );
-        } else if (summaries_data === null) {
+        } else if (!Array.isArray(summaries_data)) {
             return (
                 <>
                     <Header back_visibility="hidden" title="Category summaries" budgetedit={true}></Header>
@@ -108,8 +96,16 @@ class CategorySummaries extends React.Component {
                     </Box>
                 </>
             );
-        }
-        else {
+        } else if (summaries_data.length === 0) {
+            return (
+                <>
+                    <Header back_visibility="hidden" title="Category summaries" budgetedit={true}></Header>
+                    <Box sx={{ p: 2, pb: 8 }}>
+                        <div>Please <Link to="/budget/">create a budget for this year</Link>.</div>
+                    </Box>
+                </>
+            );
+        } else {
             let timeSpent = 0
             let start = new Date(summaries_data[0].start)
             let end = new Date(summaries_data[0].end)

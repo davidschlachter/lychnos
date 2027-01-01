@@ -88,7 +88,8 @@ func (r *Reports) listCategorySummaries(w http.ResponseWriter, req *http.Request
 			}
 		}
 		if budget == 0 {
-			httperror.Send(w, req, http.StatusBadRequest, "Could not identify a current budget for summary")
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode([]CategorySummary{})
 			return
 		}
 	} else if len(budgetStr) > 1 {
