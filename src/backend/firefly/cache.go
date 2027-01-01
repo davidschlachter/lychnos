@@ -271,7 +271,7 @@ func (f *Firefly) RefreshCaches(c *categorybudget.CategoryBudgets, b *budget.Bud
 
 	now := time.Now()
 	for _, bgt := range bs {
-		if now.Before(bgt.Start) || now.After(bgt.End) {
+		if !bgt.Contains(now) {
 			continue // Only update the cache for the current budget.
 		}
 

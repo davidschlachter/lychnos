@@ -48,3 +48,13 @@ func TestIntervals(t *testing.T) {
 		}
 	}
 }
+
+func TestInclusivePartialMonths(t *testing.T) {
+	zone := time.FixedZone("UTC+2", 2*3600)
+	start := time.Date(2020, 2, 1, 0, 0, 0, 0, zone)
+	end := start.AddDate(0, 1, 0)
+	got := interval.Get(start.UTC(), end.UTC(), zone)
+	if len(got) != 2 || !got[0].End.Equal(end.Add(-time.Second)) || !got[1].Start.Equal(end) || !got[1].End.Equal(end) {
+		t.Fatalf("intervals: %v", got)
+	}
+}

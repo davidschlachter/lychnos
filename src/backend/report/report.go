@@ -82,7 +82,7 @@ func (r *Reports) listCategorySummaries(w http.ResponseWriter, req *http.Request
 		}
 		now := time.Now()
 		for _, b := range bgts {
-			if now.After(b.Start) && now.Before(b.End) {
+			if b.Contains(now) {
 				budget = b.ID
 				break
 			}

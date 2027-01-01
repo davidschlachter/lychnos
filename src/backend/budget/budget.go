@@ -3,6 +3,7 @@ package budget
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -21,6 +22,12 @@ type Budget struct {
 	Start             time.Time `json:"start"`
 	End               time.Time `json:"end"`
 	ReportingInterval int       `json:"reporting_interval"`
+}
+
+// Contains includes both endpoints at the database's one-second precision.
+func (b Budget) Contains(t time.Time) bool {
+	t = t.Truncate(time.Second)
+	return !t.Before(b.Start) && !t.After(b.End)
 }
 
 type Budgets struct {
@@ -108,11 +115,13 @@ func (b *Budgets) List() ([]Budget, error) {
 
 	for rows.Next() {
 		var bgt Budget
-		rows.Scan(&bgt.ID, &bgt.Start, &bgt.End, &bgt.ReportingInterval)
+		if err := rows.Scan(&bgt.ID, &bgt.Start, &bgt.End, &bgt.ReportingInterval); err != nil {
+			return nil, err
+		}
 		budgets = append(budgets, bgt)
 	}
 
-	return budgets, nil
+	return budgets, rows.Err()
 }
 
 func (b *Budgets) upsert(w http.ResponseWriter, req *http.Request) {
@@ -134,7 +143,7 @@ func (b *Budgets) upsert(w http.ResponseWriter, req *http.Request) {
 		id = 0
 	} else {
 		id, err = strconv.Atoi(idStr)
-		if err != nil {
+		if err != nil || id < 0 {
 			httperror.Send(w, req, http.StatusBadRequest, fmt.Sprintf("Could not parse ID: %s", idStr))
 			return
 		}
@@ -156,43 +165,90 @@ func (b *Budgets) upsert(w http.ResponseWriter, req *http.Request) {
 		}
 	}
 
-	// Validate dates
-	// TODO(davidschlachter): if the client doesn't provide a time zone, these
-	// will be created in UTC, which will lead to unexpected behaviour.
-	start, err := time.Parse(dateFormat, startString)
+	// Form dates use the same local clock as automatically created budgets.
+	start, err := time.ParseInLocation(dateFormat, startString, time.Local)
 	if err != nil {
 		httperror.Send(w, req, http.StatusBadRequest, fmt.Sprintf("Could not parse start time: %s", err))
 		return
 	}
-	end, err := time.Parse(dateFormat, endString)
+	end, err := time.ParseInLocation(dateFormat, endString, time.Local)
 	if err != nil {
 		httperror.Send(w, req, http.StatusBadRequest, fmt.Sprintf("Could not parse end time: %s", err))
 		return
 	}
-	if start.After(end) {
-		httperror.Send(w, req, http.StatusBadRequest, "start must be before end")
-		return
+	_, err = b.Upsert(id, start, end, interval)
+	switch {
+	case errors.Is(err, ErrInvalidRange):
+		httperror.Send(w, req, http.StatusBadRequest, err.Error())
+	case errors.Is(err, ErrBudgetOverlap):
+		httperror.Send(w, req, http.StatusConflict, err.Error())
+	case errors.Is(err, sql.ErrNoRows):
+		httperror.Send(w, req, http.StatusNotFound, "Budget not found")
+	case err != nil:
+		log.Printf("Saving budget: %v", err)
+		httperror.Send(w, req, http.StatusInternalServerError, "Could not save budget")
+	default:
+		w.WriteHeader(http.StatusCreated)
 	}
-
-	// TODO(davidschlachter): check that the new budget does not overlap the
-	// date ranges of any other one
-
-	// Insert the budget into the database
-	err = b.Upsert(id, start, end, interval)
-	if err != nil {
-		httperror.Send(w, req, http.StatusBadRequest, fmt.Sprintf("Could not upsert budget: %s", err))
-		return
-	}
-
-	w.WriteHeader(http.StatusCreated)
 }
 
-func (b *Budgets) Upsert(id int, start, end time.Time, interval int) error {
-	const q = "REPLACE INTO budgets (id, start, end, reporting_interval) VALUES(?, ?, ?, ?);"
+var (
+	ErrInvalidRange  = errors.New("start must be before end")
+	ErrBudgetOverlap = errors.New("budget overlaps an existing budget")
+)
 
-	// Insert the budget into the database
-	_, err := b.db.Exec(q, id, start.UTC().Format(dateFormat), end.UTC().Format(dateFormat), interval)
-	return err
+// Upsert creates a budget for ID zero or updates an existing ID.
+func (b *Budgets) Upsert(id int, start, end time.Time, interval int) (int, error) {
+	start = start.UTC().Truncate(time.Second)
+	end = end.UTC().Truncate(time.Second)
+	if !start.Before(end) {
+		return 0, ErrInvalidRange
+	}
+
+	tx, err := b.db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+
+	from, to := start.Format(dateFormat), end.Format(dateFormat)
+	if id != 0 {
+		// MySQL can report zero affected rows for an unchanged budget.
+		if err := tx.QueryRow("SELECT id FROM budgets WHERE id = ?", id).Scan(&id); err != nil {
+			return 0, err
+		}
+	}
+	const conflict = `SELECT EXISTS (
+        SELECT 1 FROM budgets
+        WHERE start <= ? AND end >= ? AND (? = 0 OR id <> ?)
+    )`
+	var overlaps bool
+	if err := tx.QueryRow(conflict, to, from, id, id).Scan(&overlaps); err != nil {
+		return 0, err
+	}
+	if overlaps {
+		return 0, ErrBudgetOverlap
+	}
+
+	if id == 0 {
+		result, err := tx.Exec("INSERT INTO budgets (start, end, reporting_interval) VALUES (?, ?, ?)", from, to, interval)
+		if err != nil {
+			return 0, err
+		}
+		generated, err := result.LastInsertId()
+		if err != nil {
+			return 0, err
+		}
+		id = int(generated)
+	} else {
+		if _, err := tx.Exec("UPDATE budgets SET start = ?, end = ?, reporting_interval = ? WHERE id = ?", from, to, interval, id); err != nil {
+			return 0, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return id, nil
 }
 
 func (b *Budgets) delete(w http.ResponseWriter, req *http.Request) {

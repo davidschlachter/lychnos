@@ -13,7 +13,7 @@ type ReportingInterval struct {
 func Get(start, end time.Time, location *time.Location) []ReportingInterval {
 	var intervals []ReportingInterval
 
-	now := time.Now()
+	now := time.Now().In(location)
 	currentYear, currentMonth, _ := now.Date()
 	lastDayThisMonth := time.Date(currentYear, currentMonth, daysInMonth(int(currentMonth), currentYear), 23, 59, 59, 0, location)
 
@@ -21,11 +21,14 @@ func Get(start, end time.Time, location *time.Location) []ReportingInterval {
 	var bgtMonth time.Month
 
 	// d is the first day in each summary reporting period
-	for d := start; d.Before(end) && d.Before(lastDayThisMonth); d = time.Date(bgtYear, bgtMonth+1, 1, 0, 0, 0, 0, location) {
+	for d := start.In(location); !d.After(end) && !d.After(lastDayThisMonth); d = time.Date(bgtYear, bgtMonth+1, 1, 0, 0, 0, 0, location) {
 		bgtYear, bgtMonth, _ = d.Date()
 		// l is the last day of each reporting period
 		l := time.Date(bgtYear, bgtMonth, daysInMonth(int(bgtMonth), bgtYear), 23, 59, 59, 0, location)
 
+		if l.After(end) {
+			l = end.In(location)
+		}
 		r := ReportingInterval{Start: d, End: l}
 		intervals = append(intervals, r)
 	}

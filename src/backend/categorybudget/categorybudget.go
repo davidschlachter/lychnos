@@ -88,43 +88,38 @@ func (c *CategoryBudgets) Fetch(id string) ([]CategoryBudget, error) {
 	return categoryBudgets, nil
 }
 
-// TODO(davidschlachter): allow filtering, e.g. by budget ID
 func (c *CategoryBudgets) list(w http.ResponseWriter, req *http.Request) {
-	// If a budget was not provided, fetch the current one.
+	// If a budget ID was not provided, fetch the current one.
 	var (
-		budget      int
-		maxBudgetID int
-		err         error
+		budgetID int
+		err      error
 	)
 	budgetStr, ok := req.URL.Query()["budget"]
 	if !ok || len(budgetStr) == 0 {
 		bgts, err := c.b.List()
 		if err != nil {
-			httperror.Send(w, req, http.StatusBadRequest, fmt.Sprintf("Could not fetch budgets to find latest budget for list of category budgets: %s\n", err))
+			httperror.Send(w, req, http.StatusInternalServerError, fmt.Sprintf("Could not fetch budgets to find latest budget for list of category budgets: %s\n", err))
 			return
 		}
 		now := time.Now()
 		for _, b := range bgts {
-			if b.ID > maxBudgetID {
-				maxBudgetID = b.ID
-			}
-			if now.After(b.Start) && now.Before(b.End) {
-				budget = b.ID
+			if b.Contains(now) {
+				budgetID = b.ID
 				break
 			}
 		}
 		// If no budget exists, create one for the current year.
-		if budget == 0 {
-			budget = maxBudgetID + 1
-			now := time.Now()
-			err = c.b.Upsert(
-				budget,
-				time.Date(now.Year(), time.January, 01, 0, 0, 0, 0, time.Local),
-				time.Date(now.Year(), time.December, 31, 23, 59, 59, 59, time.Local),
-				0,
-			)
+		if budgetID == 0 {
+			start := time.Date(now.Year(), time.January, 1, 0, 0, 0, 0, time.Local)
+			end := start.AddDate(1, 0, 0).Add(-time.Second)
+			budgetID, err = c.b.Upsert(0, start, end, 0)
+			if errors.Is(err, budget.ErrBudgetOverlap) {
+				httperror.Send(w, req, http.StatusConflict, err.Error())
+				return
+			}
 			if err != nil {
-				httperror.Send(w, req, http.StatusBadRequest, fmt.Sprintf("No budget existed, failed to create a new budget: %s", err))
+				log.Printf("Creating annual budget: %v", err)
+				httperror.Send(w, req, http.StatusInternalServerError, "Could not create annual budget")
 				return
 			}
 		}
@@ -132,7 +127,7 @@ func (c *CategoryBudgets) list(w http.ResponseWriter, req *http.Request) {
 		httperror.Send(w, req, http.StatusBadRequest, fmt.Sprintf("Got %d budget IDs, wanted 0 or 1", len(budgetStr)))
 		return
 	} else {
-		budget, err = strconv.Atoi(budgetStr[0])
+		budgetID, err = strconv.Atoi(budgetStr[0])
 		if err != nil {
 			httperror.Send(w, req, http.StatusBadRequest, fmt.Sprintf("Could not parse budget ID: %s\n", budgetStr[0]))
 			return
@@ -147,12 +142,12 @@ func (c *CategoryBudgets) list(w http.ResponseWriter, req *http.Request) {
 
 	result := make([]CategoryBudget, 0)
 	for _, cb := range categoryBudgets {
-		if cb.Budget == budget {
+		if cb.Budget == budgetID {
 			result = append(result, cb)
 		}
 	}
 
-	log.Printf("Returning category budgets for budget ID = %d\n", budget)
+	log.Printf("Returning category budgets for budget ID = %d\n", budgetID)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(result)
@@ -239,7 +234,7 @@ func (c *CategoryBudgets) upsert(w http.ResponseWriter, req *http.Request) {
 		}
 		now := time.Now()
 		for _, b := range bgts {
-			if now.After(b.Start) && now.Before(b.End) {
+			if b.Contains(now) {
 				budget = b.ID
 				break
 			}
