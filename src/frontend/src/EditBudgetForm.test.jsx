@@ -1,10 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
-import axios from 'axios';
 import EditBudget from './EditBudget';
-
-vi.mock('axios', () => ({ default: vi.fn() }));
 
 afterEach(() => {
     cleanup();
@@ -13,10 +10,11 @@ afterEach(() => {
 
 async function renderBudget() {
     vi.stubGlobal('fetch', vi.fn());
-    axios.mockResolvedValueOnce({ data: [{ id: 1, name: 'Rent' }, { id: 2, name: 'Pay' }, { id: 3, name: 'Food' }] })
-        .mockResolvedValueOnce({ data: [{ category: 1, amount: '-1000' }, { category: 2, amount: '2000' }] });
+    fetch.mockResolvedValueOnce(Response.json([{ id: 1, name: 'Rent' }, { id: 2, name: 'Pay' }, { id: 3, name: 'Food' }]))
+        .mockResolvedValueOnce(Response.json([{ category: 1, amount: '-1000' }, { category: 2, amount: '2000' }]));
     render(<MemoryRouter><EditBudget /></MemoryRouter>);
     await screen.findByLabelText('Rent amount');
+    fetch.mockClear();
     return {
         rent: screen.getByLabelText('Rent amount'),
         pay: screen.getByLabelText('Pay amount'),
@@ -92,11 +90,18 @@ test('newly enabled categories drive both totals and submitted amounts', async (
 });
 
 test('starts both budget requests before either resolves', () => {
-    axios.mockClear();
-    axios.mockImplementationOnce(() => new Promise(() => {}))
-        .mockImplementationOnce(() => new Promise(() => {}));
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
     render(<MemoryRouter><EditBudget /></MemoryRouter>);
-    expect(axios.mock.calls.map(([url]) => url).sort()).toEqual([
+    expect(fetch.mock.calls.map(([url]) => url).sort()).toEqual([
         '/api/categories/', '/api/categorybudgets/',
     ]);
+});
+
+test('a failed HTTP response stops the other budget request and reports an error', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+        .mockResolvedValueOnce(Response.json([], { status: 503 }))
+        .mockImplementationOnce(() => new Promise(() => {})));
+    render(<MemoryRouter><EditBudget /></MemoryRouter>);
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not load');
+    expect(fetch.mock.calls[1][1].signal.aborted).toBe(true);
 });

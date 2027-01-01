@@ -2,7 +2,7 @@ import React from 'react';
 import EditBudgetForm from './EditBudgetForm';
 import Header from './Header';
 import Spinner from './Spinner';
-import axios from 'axios';
+import fetchJson from './fetchJson';
 
 function createBudget(categories, budgets) {
     const amounts = new Map(budgets.map(({ category, amount }) => [category, amount]));
@@ -22,12 +22,14 @@ export default function EditBudget() {
         async function loadBudget() {
             try {
                 const [categories, budgets] = await Promise.all([
-                    axios('/api/categories/', { signal }),
-                    axios('/api/categorybudgets/', { signal }),
+                    fetchJson('/api/categories/', { signal }),
+                    fetchJson('/api/categorybudgets/', { signal }),
                 ]);
-                if (!signal.aborted) setBudget(createBudget(categories.data, budgets.data));
+                if (!signal.aborted) setBudget(createBudget(categories, budgets));
             } catch {
-                if (!signal.aborted) setLoadFailed(true);
+                if (signal.aborted) return;
+                controller.abort();
+                setLoadFailed(true);
             }
         }
         loadBudget();

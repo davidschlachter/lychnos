@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import fetchJson from "./fetchJson";
 
 const queryString = (params) =>
     Object.keys(params)
@@ -19,41 +20,37 @@ export default function useFetch(url, options = {}) {
     const method = options.method || "GET";
     const body = method === "GET" ? undefined : JSON.stringify(options.body);
 
-    const [data, setData] = useState({
-        response: null,
-        error: false,
-        loading: true,
-    });
+    const request = useMemo(() => ({ requestUrl, method, body }), [requestUrl, method, body]);
+    const [result, setResult] = useState(null);
 
     useEffect(() => {
         const controller = new AbortController();
         const { signal } = controller;
 
         async function load() {
-            setData({ response: null, error: false, loading: true });
             try {
-                const result = await fetch(requestUrl, {
-                    method,
+                const response = await fetchJson(request.requestUrl, {
+                    method: request.method,
                     headers: { "Content-Type": "application/json" },
-                    body,
+                    body: request.body,
                     signal,
                 });
-                if (!result.ok) {
-                    const message = await result.text();
-                    throw new Error(`Status ${result.status} (${result.statusText}); Message: ${message}`);
-                }
-                const response = await result.json();
-                if (!signal.aborted) setData({ response, error: false, loading: false });
-            } catch (error) {
                 if (!signal.aborted) {
-                    setData({ response: null, error: error.message || String(error), loading: false });
+                    setResult({ request, data: { response, error: false, loading: false } });
                 }
+            } catch (error) {
+                if (signal.aborted) return;
+                const message = error?.message || String(error);
+                setResult({ request, data: { response: null, error: message, loading: false } });
             }
         }
 
         load();
         return () => controller.abort();
-    }, [requestUrl, method, body]);
+    }, [request]);
 
-    return data;
+    // A new render can precede cleanup of the previous request.
+    return result?.request === request
+        ? result.data
+        : { response: null, error: false, loading: true };
 }
