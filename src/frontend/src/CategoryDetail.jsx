@@ -1,7 +1,7 @@
 import useToday from './useToday';
 import { elapsedPercent, reportMonth } from './dates';
 import { categoryActivity, monthlyTotal } from './budget';
-import { categoryDetail } from './apiResponses';
+import * as api from './api';
 import useFetch from './useFetch';
 import AmountLeft from './AmountLeft';
 import Box from '@mui/material/Box';
@@ -22,9 +22,7 @@ import { Link, useParams } from 'react-router-dom';
 export default function CategoryDetail() {
     const today = useToday();
     const { categoryId } = useParams();
-    const { response: detail, error, loading } = useFetch(
-        '/api/reports/categorysummary/' + categoryId, { normalize: categoryDetail }
-    );
+    const { response: detail, error, loading } = useFetch(api.categoryDetail(categoryId));
 
     if (error) {
         return <div>Error: {error}</div>;

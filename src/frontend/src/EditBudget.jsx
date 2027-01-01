@@ -3,8 +3,7 @@ import React from 'react';
 import EditBudgetForm from './EditBudgetForm';
 import Header from './Header';
 import Spinner from './Spinner';
-import { categories as normalizeCategories, categoryBudgets } from './apiResponses';
-import fetchJson from './fetchJson';
+import * as api from './api';
 
 export default function EditBudget() {
     const [model, setModel] = React.useState(null);
@@ -15,10 +14,7 @@ export default function EditBudget() {
         const { signal } = controller;
         async function loadBudget() {
             try {
-                const [categories, budgets] = await Promise.all([
-                    fetchJson('/api/categories/', { signal }, normalizeCategories),
-                    fetchJson('/api/categorybudgets/', { signal }, categoryBudgets),
-                ]);
+                const [categories, budgets] = await api.loadBudget(signal);
                 if (!signal.aborted) setModel(createBudget(categories, budgets));
             } catch {
                 if (signal.aborted) return;

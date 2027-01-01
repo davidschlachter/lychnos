@@ -1,7 +1,7 @@
 import { formatAmount } from './finance';
 import { transactionRange } from './dates';
 import useToday from './useToday';
-import { transactions } from './apiResponses';
+import * as api from './api';
 import './TransactionList.css';
 import AccountIcon from './AccountIcon';
 import FriendlyDate from './FriendlyDate';
@@ -30,7 +30,7 @@ export default function TransactionList() {
     const today = useToday();
     const query = transactionRange(searchParams, today);
 
-    const { response, error, loading } = useFetch('/api/transactions', { query, normalize: transactions });
+    const { response, error, loading } = useFetch(api.transactions(query));
 
     if (loading) {
         return (

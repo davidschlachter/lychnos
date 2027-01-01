@@ -1,5 +1,5 @@
 import { formatAmount } from './finance';
-import { transactionSplits } from './apiResponses';
+import * as api from './api';
 import FriendlyDate from './FriendlyDate';
 import Header from './Header';
 import Spinner from "./Spinner";
@@ -10,7 +10,7 @@ import { useParams } from "react-router-dom";
 
 export default function TransactionDetail() {
     const { txnID } = useParams();
-    const { response, error, loading } = useFetch('/api/transactions/' + txnID, { normalize: transactionSplits });
+    const { response, error, loading } = useFetch(api.transaction(txnID));
 
     if (loading) {
         return (

@@ -1,6 +1,6 @@
 import useToday from './useToday';
 import { localDate } from './dates';
-import { accounts } from './apiResponses';
+import * as api from './api';
 import * as React from 'react';
 import useFetch from './useFetch';
 import AccountsInput from "./AccountsInput";
@@ -27,7 +27,7 @@ function accountOptions(response) {
 }
 
 export default function NewTxn() {
-    const { response, loading, error } = useFetch('/api/accounts/?type=asset&type=revenue&type=expense', { normalize: accounts });
+    const { response, loading, error } = useFetch(api.accounts);
     const options = React.useMemo(() => accountOptions(response), [response]);
     const accountProps = { options, loading, error };
     const [submitted, setSubmitted] = React.useState(false);
@@ -41,7 +41,7 @@ export default function NewTxn() {
     return (
         <>
             <Header back_visibility="hidden" title="New transaction"></Header>
-            <Box sx={{ p: 2, pb: 8 }} component="form" action="/api/transactions/" method="POST" onSubmit={handleClick} >
+            <Box sx={{ p: 2, pb: 8 }} component="form" action={api.transactionFormAction} method="POST" onSubmit={handleClick} >
                 <Stack direction="column">
                     <TextField
                         required

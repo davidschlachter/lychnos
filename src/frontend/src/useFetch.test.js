@@ -1,3 +1,4 @@
+import { transactions } from './api';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import useFetch from './useFetch';
@@ -10,7 +11,7 @@ afterEach(() => {
 test('refetches only when the request changes across renders', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json([]))));
     const { result, rerender } = renderHook(
-        start => useFetch('/api/transactions', { query: { start } }),
+        start => useFetch(transactions({ start })),
         { initialProps: '2026-01-01' }
     );
 
@@ -22,7 +23,7 @@ test('refetches only when the request changes across renders', async () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(fetch).toHaveBeenLastCalledWith('/api/transactions?start=2026-02-01',
-        expect.objectContaining({ method: 'GET', body: undefined }));
+        expect.objectContaining({ method: 'GET' }));
 });
 
 test.each(['success', 'failure'])('ignores a late %s while parsing a superseded response', async outcome => {
@@ -31,7 +32,7 @@ test.each(['success', 'failure'])('ignores a late %s while parsing a superseded 
     vi.stubGlobal('fetch', vi.fn()
         .mockResolvedValueOnce({ ok: true, json })
         .mockResolvedValueOnce(Response.json('current')));
-    const { result, rerender } = renderHook(url => useFetch(url), { initialProps: '/old' });
+    const { result, rerender } = renderHook(url => useFetch({ url }), { initialProps: '/old' });
     await waitFor(() => expect(json).toHaveBeenCalled());
     rerender('/new');
     expect(fetch.mock.calls[0][1].signal.aborted).toBe(true);
@@ -48,7 +49,7 @@ test('hides the previous result immediately and aborts on unmount', async () => 
     vi.stubGlobal('fetch', vi.fn()
         .mockResolvedValueOnce(Response.json('old'))
         .mockImplementationOnce(() => new Promise(() => {})));
-    const { result, rerender, unmount } = renderHook(url => useFetch(url), { initialProps: '/old' });
+    const { result, rerender, unmount } = renderHook(url => useFetch({ url }), { initialProps: '/old' });
     await waitFor(() => expect(result.current.response).toBe('old'));
     rerender('/new');
     expect(result.current).toEqual({ response: null, loading: true, error: false });

@@ -1,4 +1,4 @@
-import { bigPicture } from './apiResponses';
+import * as api from './api';
 import { financialOverview, formatDollars } from './finance';
 import useToday from './useToday';
 import useFetch from './useFetch';
@@ -35,7 +35,7 @@ function SavingsPeriod({ title, period }) {
 
 export default function BigPicture() {
     const today = useToday();
-    const { response, error, loading } = useFetch('/api/bigpicture/', { normalize: bigPicture });
+    const { response, error, loading } = useFetch(api.bigPicture);
 
     if (loading) {
         return (

@@ -1,3 +1,4 @@
+import * as api from './api';
 import { budgetTotals } from './budget';
 import React from 'react';
 import EditCategoryRow from './EditCategoryRow';
@@ -34,16 +35,8 @@ export default function EditBudgetForm({ categoryIds, budget, onChange }) {
             const payload = enabledIds.length
                 ? enabledIds.map(id => ({ category: Number(id), amount: budget[id].amount }))
                 : [{ category: Number(categoryIds[0]), amount: '0' }];
-            const response = await fetch('/api/categorybudgets/', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
-            });
-            if (response.status === 201) {
-                window.location.href = '/app/';
-                return;
-            }
-            setStatus('error');
+            await api.saveBudget(payload);
+            window.location.href = '/app/';
         } catch {
             setStatus('error');
         }
