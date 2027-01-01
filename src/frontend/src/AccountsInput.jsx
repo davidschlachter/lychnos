@@ -22,10 +22,9 @@ export default function AccountsInput({ name, label, options, loading, error }) 
             id={name}
             openOnFocus
             options={options}
-            getOptionLabel={(option) => option.label}
-            autoComplete="off"
-            renderOption={(props, option) => (
-                <Box component="li" {...props}>
+            getOptionLabel={option => typeof option === 'string' ? option : option.label}
+            renderOption={({ key, ...props }, option) => (
+                <Box key={key} component="li" {...props}>
                     {option.displayName}
                 </Box>
             )}

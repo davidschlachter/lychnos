@@ -20,10 +20,31 @@ function accountOptions(response) {
     }, new Map());
     return Array.from(accountsByName.values(), account => ({
         label: account.name,
+        type: account.type,
         displayName: account.type === 'asset'
             ? `${account.name} ($${account.currentBalance})`
             : account.name,
     }));
+}
+
+function validationError(data, options) {
+    const source = data.get('source_name')?.trim();
+    const destination = data.get('destination_name')?.trim();
+    const amount = data.get('amount')?.trim();
+
+    if (!data.get('description')?.trim()) return 'Enter a description.';
+    if (!source || !destination) return 'Enter both accounts.';
+    if (source === destination) return 'Choose different source and destination accounts.';
+    // The backend can infer a new account's type from the asset on the other side.
+    if (options && !options.some(({ label, type }) =>
+        type === 'asset' && (label === source || label === destination))) {
+        return 'Use an existing asset account as the source or destination.';
+    }
+    if (!data.get('date')) return 'Enter a valid date.';
+    if (!amount || !/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(amount) || !/[1-9]/.test(amount)) {
+        return 'Enter a nonzero amount using a single decimal point or comma, such as 12.50 or 12,50.';
+    }
+    return '';
 }
 
 export default function NewTxn() {
@@ -31,9 +52,20 @@ export default function NewTxn() {
     const options = React.useMemo(() => accountOptions(response), [response]);
     const accountProps = { options, loading, error };
     const [submitted, setSubmitted] = React.useState(false);
-    function handleClick() {
+    const [message, setMessage] = React.useState('');
+
+    function handleSubmit(event) {
+        if (loading || submitted) {
+            event.preventDefault();
+            return;
+        }
+        const problem = validationError(new FormData(event.currentTarget), error ? null : options);
+        setMessage(problem);
+        if (problem) {
+            event.preventDefault();
+            return;
+        }
         setSubmitted(true);
-        return true;
     }
 
     const today = useToday();
@@ -41,7 +73,7 @@ export default function NewTxn() {
     return (
         <>
             <Header back_visibility="hidden" title="New transaction"></Header>
-            <Box sx={{ p: 2, pb: 8 }} component="form" action={api.transactionFormAction} method="POST" onSubmit={handleClick} >
+            <Box sx={{ p: 2, pb: 8 }} component="form" action={api.transactionFormAction} method="POST" onSubmit={handleSubmit}>
                 <Stack direction="column">
                     <TextField
                         required
@@ -64,6 +96,7 @@ export default function NewTxn() {
                         align="center"
                         margin="normal"
                         autoComplete="off"
+                        slotProps={{ htmlInput: { max: '9999-12-31' } }}
                         defaultValue={localDate(today)}
                     />
                     <CategoriesInput name="category_name" label="Category" />
@@ -77,16 +110,17 @@ export default function NewTxn() {
                         margin="normal"
                         autoComplete="off"
                         slotProps={{
-                            htmlInput: { inputMode: 'decimal', pattern: '[0-9.,]*' }
+                            htmlInput: { inputMode: 'decimal' }
                         }}
                     />
+                    {message && <p role="alert">{message}</p>}
                     <Button
                         id="saveButton"
                         variant="contained"
                         name="submitButton"
                         type="submit"
                         loading={submitted}
-                        disabled={submitted}
+                        disabled={loading || submitted}
                         startIcon={<SaveIcon />}
                         loadingPosition="start"
                         sx={{ m: 1 }}
