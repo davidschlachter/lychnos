@@ -2,10 +2,12 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import EditBudget from './EditBudget';
+import * as budget from './budget';
 
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
 
 async function renderBudget() {
@@ -116,4 +118,13 @@ test('keeps alphabetical order and edits the correct category for sparse IDs', a
     fireEvent.change(food, { target: { value: '-95' } });
     expect(screen.getByLabelText('Rent amount').value).toBe('-500');
     expect(screen.getByText(/Net: \$-595\.00/)).toBeTruthy();
+});
+
+test('editing an amount only renders the edited row and updates totals', async () => {
+    const { rent } = await renderBudget();
+    // Each valid row calculates its monthly amount during render.
+    const monthly = vi.spyOn(budget, 'monthlyBudget');
+    fireEvent.change(rent, { target: { value: '-900' } });
+    expect(monthly.mock.calls.map(([row]) => row.name)).toEqual(['Rent']);
+    expect(screen.getByText(/Net: \$1100\.00/)).toBeTruthy();
 });

@@ -15,14 +15,18 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 
-export default function EditBudgetForm({ categoryIds, budget, onChange }) {
+export default function EditBudgetForm({ categoryIds, initialBudget }) {
+    const [budget, setBudget] = React.useState(initialBudget);
     const [status, setStatus] = React.useState('idle');
     const submitted = status === 'saving';
 
-    function updateBudget(id, change) {
-        onChange(id, change);
+    const updateBudget = React.useCallback((id, change) => {
+        setBudget(current => ({
+            ...current,
+            [id]: { ...current[id], ...change },
+        }));
         setStatus('idle');
-    }
+    }, []);
 
     const { invalid, enabledIds, income, expenses, net } = budgetTotals(categoryIds, budget);
 

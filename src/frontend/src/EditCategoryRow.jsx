@@ -1,9 +1,10 @@
+import { memo } from 'react';
 import { monthlyBudget } from './budget';
 import TableCell from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 
-export default function EditCategoryRow({ row, invalid, saving, onChange }) {
+export default memo(function EditCategoryRow({ row, invalid, saving, onChange }) {
     const { id, name } = row;
     return (
         <TableRow>
@@ -36,4 +37,4 @@ export default function EditCategoryRow({ row, invalid, saving, onChange }) {
             <TableCell>{invalid ? '—' : monthlyBudget(row)}</TableCell>
         </TableRow>
     );
-}
+});

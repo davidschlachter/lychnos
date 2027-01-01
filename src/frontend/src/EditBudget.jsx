@@ -26,18 +26,11 @@ export default function EditBudget() {
         return () => controller.abort();
     }, []);
 
-    function updateRow(id, change) {
-        setModel(({ categoryIds, budget }) => ({
-            categoryIds,
-            budget: { ...budget, [id]: { ...budget[id], ...change } },
-        }));
-    }
-
     return (
         <>
             <Header back_visibility="visible" title="Edit budget" />
             {loadFailed ? <p role="alert">Could not load the budget.</p> :
-                model ? <EditBudgetForm categoryIds={model.categoryIds} budget={model.budget} onChange={updateRow} /> : <Spinner />}
+                model ? <EditBudgetForm categoryIds={model.categoryIds} initialBudget={model.budget} /> : <Spinner />}
         </>
     );
 }
