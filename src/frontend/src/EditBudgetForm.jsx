@@ -48,10 +48,13 @@ export default function EditBudgetForm(props) {
         setSubmitted(true);
         setError(false);
         try {
-            const entries = Object.entries(budget).map(([id, row]) => ({
-                category: Number(id),
-                amount: row.enabled ? row.amount : '0',
-            }));
+            const entries = Object.entries(budget)
+                .filter(([, row]) => row.enabled)
+                .map(([id, row]) => ({ category: Number(id), amount: row.amount }));
+            // The replacement API rejects empty arrays and skips zero amounts.
+            if (entries.length === 0 && categories.length) {
+                entries.push({ category: Number(categories[0].id), amount: '0' });
+            }
             const response = await fetch('/api/categorybudgets/', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

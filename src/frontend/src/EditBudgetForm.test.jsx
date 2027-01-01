@@ -45,14 +45,29 @@ test('blocks invalid amounts and retains both edits through correction and retry
     }
 });
 
-test('disabled categories submit zero even with an unfinished edit', async () => {
+test('unchecked categories are omitted even with an unfinished edit', async () => {
     const { rent, save } = renderBudget();
     fireEvent.change(rent, { target: { value: '-' } });
     fireEvent.click(screen.getByLabelText('Rent'));
     fetch.mockRejectedValueOnce(new Error('offline'));
     fireEvent.click(save);
     await screen.findByRole('alert');
-    expect(JSON.parse(fetch.mock.calls[0][1].body)[0].amount).toBe('0');
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual([{ category: 2, amount: '2000' }]);
     fireEvent.click(screen.getByLabelText('Rent'));
     expect(rent.value).toBe('-');
+});
+
+test('unchecking removes amounts from totals and allows clearing the entire budget', async () => {
+    const { rent, save } = renderBudget();
+    fireEvent.click(screen.getByLabelText('Rent'));
+    expect(rent.value).toBe('');
+    expect(screen.getByText(/Net: \$2000\.00/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Pay'));
+    expect(screen.getByText(/Net: \$0\.00/)).toBeTruthy();
+    fetch.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.click(save);
+    await screen.findByRole('alert');
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual([{ category: expect.any(Number), amount: '0' }]);
+    fireEvent.click(screen.getByLabelText('Rent'));
+    expect(rent.value).toBe('-1000');
 });

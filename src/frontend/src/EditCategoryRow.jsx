@@ -24,7 +24,7 @@ export default function EditCategoryRow({ id, name, row, invalid, saving, update
                     label="Amount"
                     margin="normal"
                     autoComplete="off"
-                    value={row.amount}
+                    value={row.enabled ? row.amount : ''}
                     onChange={event => updateFunc(id, { amount: event.target.value })}
                     error={invalid}
                     helperText={invalid ? 'Enter an amount such as -1200.50 or +250.' : ''}
