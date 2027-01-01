@@ -53,7 +53,7 @@ export default function BigPicture() {
             <Header back_visibility="visible" title="Big Picture"></Header>
             <Box sx={{ p: 2, pb: 8 }}>
                 <Typography variant="body1" component="div" align="center" gutterBottom>
-                    Net worth is currently <span class="bigPictureNumber">${formatDollars(net_worth)}</span>
+                    Net worth is currently <span className="bigPictureNumber">${formatDollars(net_worth)}</span>
                 </Typography>
                 <br />
                 <Typography variant="h6" component="div" align="center" gutterBottom>
@@ -61,22 +61,24 @@ export default function BigPicture() {
                 </Typography>
                 <Typography variant="body1" component="div" align="center" gutterBottom>
                     <table>
-                        <tr>
-                            <td>made</td>
-                            <td>${formatDollars(income_three_months)}</td>
-                        </tr>
-                        <tr>
-                            <td>spent</td>
-                            <td>${formatDollars(-1 * expenses_three_months)}</td>
-                        </tr>
-                        <tr>
-                            <td>saved</td>
-                            <td>${formatDollars(income_three_months + expenses_three_months)}</td>
-                        </tr>
+                        <tbody>
+                            <tr>
+                                <td>made</td>
+                                <td>${formatDollars(income_three_months)}</td>
+                            </tr>
+                            <tr>
+                                <td>spent</td>
+                                <td>${formatDollars(-1 * expenses_three_months)}</td>
+                            </tr>
+                            <tr>
+                                <td>saved</td>
+                                <td>${formatDollars(income_three_months + expenses_three_months)}</td>
+                            </tr>
+                        </tbody>
                     </table>
                 </Typography>
                 <Typography variant="body1" component="div" align="center" gutterBottom>
-                    Savings rate: <span class="bigPictureNumber">{Math.round(((income_three_months + expenses_three_months) / income_three_months) * 100)}% of income saved</span>
+                    Savings rate: <span className="bigPictureNumber">{Math.round(((income_three_months + expenses_three_months) / income_three_months) * 100)}% of income saved</span>
                 </Typography>
                 <br />
                 <Typography variant="h6" component="div" align="center" gutterBottom>
@@ -84,22 +86,24 @@ export default function BigPicture() {
                 </Typography>
                 <Typography variant="body1" component="div" align="center" gutterBottom>
                     <table>
-                        <tr>
-                            <td>made</td>
-                            <td>${formatDollars(income_twelve_months)}</td>
-                        </tr>
-                        <tr>
-                            <td>spent</td>
-                            <td>${formatDollars(-1 * expenses_twelve_months)}</td>
-                        </tr>
-                        <tr>
-                            <td>saved</td>
-                            <td>${formatDollars(income_twelve_months + expenses_twelve_months)}</td>
-                        </tr>
+                        <tbody>
+                            <tr>
+                                <td>made</td>
+                                <td>${formatDollars(income_twelve_months)}</td>
+                            </tr>
+                            <tr>
+                                <td>spent</td>
+                                <td>${formatDollars(-1 * expenses_twelve_months)}</td>
+                            </tr>
+                            <tr>
+                                <td>saved</td>
+                                <td>${formatDollars(income_twelve_months + expenses_twelve_months)}</td>
+                            </tr>
+                        </tbody>
                     </table>
                 </Typography>
                 <Typography variant="body1" component="div" align="center" gutterBottom>
-                    Savings rate: <span class="bigPictureNumber">{Math.round(((income_twelve_months + expenses_twelve_months) / income_twelve_months) * 100)}% of income saved</span>
+                    Savings rate: <span className="bigPictureNumber">{Math.round(((income_twelve_months + expenses_twelve_months) / income_twelve_months) * 100)}% of income saved</span>
                 </Typography>
                 <br />
                 <Typography variant="h6" component="div" align="center" gutterBottom>
@@ -109,7 +113,7 @@ export default function BigPicture() {
                     Based on 12-month expenses, need ${formatDollars(Math.round(savingsNeededToRetire / 1000) * 1000)} to retire.
                 </Typography>
                 <Typography variant="body1" component="div" align="center" gutterBottom>
-                    Based on 12-month savings rate, this will take <span class="bigPictureNumber">{Math.round(yearsToSave)} years</span> (i.e. {current_year + Math.round(yearsToSave)})
+                    Based on 12-month savings rate, this will take <span className="bigPictureNumber">{Math.round(yearsToSave)} years</span> (i.e. {current_year + Math.round(yearsToSave)})
                 </Typography>
             </Box>
         </>

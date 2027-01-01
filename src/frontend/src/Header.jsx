@@ -11,8 +11,7 @@ import MenuItem from '@mui/material/MenuItem';
 import { Link, useNavigate } from 'react-router-dom';
 
 export default function Header(props) {
-    // Add future sub-menus items here as OR conditions
-    let show_hamburger = props.budgetedit ? "visible" : "hidden"
+    const showMenu = props.budgetedit || props.bigpicture;
     const [anchorEl, setAnchorEl] = React.useState(null);
     const handleMenu = (event) => {
         setAnchorEl(event.currentTarget);
@@ -47,7 +46,7 @@ export default function Header(props) {
                             edge="end"
                             color="inherit"
                             aria-label="menu"
-                            style={{ "visibility": show_hamburger }}
+                            style={{ "visibility": showMenu ? "visible" : "hidden" }}
                             onClick={handleMenu}
                         >
                             <MenuIcon />
@@ -67,18 +66,16 @@ export default function Header(props) {
                             open={Boolean(anchorEl)}
                             onClose={handleClose}
                         >
-                            <MenuItem
-                                onClick={handleClose}
-                                style={{ "visibility": Boolean(props.budgetedit) }}
-                                to="/budget/"
-                                component={Link}
-                            >✏️ Edit budget</MenuItem>
-                            <MenuItem
-                                onClick={handleClose}
-                                style={{ "visibility": Boolean(props.bigpicture) }}
-                                to="/bigpicture/"
-                                component={Link}
-                            >📈 Big picture</MenuItem>
+                            {props.budgetedit && (
+                                <MenuItem onClick={handleClose} to="/budget/" component={Link}>
+                                    ✏️ Edit budget
+                                </MenuItem>
+                            )}
+                            {props.bigpicture !== false && (
+                                <MenuItem onClick={handleClose} to="/bigpicture/" component={Link}>
+                                    📈 Big picture
+                                </MenuItem>
+                            )}
                         </Menu>
                     </div>
                 </Toolbar>

@@ -94,8 +94,12 @@ export default function CategorySummaries() {
                         </TableHead>
                         <TableBody>
                             {summaries.map(item => (
-                                <TableRow key={item.category_budget_id} to={"/categorydetail/" + item.category_budget_id} onClick={rememberScrollPosition} component={Link}>
-                                    <TableCell>{item.name}</TableCell>
+                                <TableRow key={item.category_budget_id} className="linkedRow">
+                                    <TableCell>
+                                        <Link to={"/categorydetail/" + item.category_budget_id} onClick={rememberScrollPosition}>
+                                            {item.name}
+                                        </Link>
+                                    </TableCell>
                                     <TableCell width="99%"><FillBar amount={item.amount} sum={item.sum} now={timeSpent}></FillBar></TableCell>
                                     <TableCell style={{
                                         'fontFamily': "monospace",

@@ -75,8 +75,12 @@ export default function CategoryDetail() {
                         </TableHead>
                         <TableBody>
                             {detail.totals.map(item => (
-                                <TableRow key={item.start} to={"/txns/" + detail.id + "?start=" + encodeURIComponent(new Date(item.start).toLocaleDateString('en-CA')) + "&end=" + encodeURIComponent(new Date(item.end).toLocaleDateString('en-CA'))} component={Link}>
-                                    <TableCell>{Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(item.start.replace("Z", "")))}</TableCell>
+                                <TableRow key={item.start} className="linkedRow">
+                                    <TableCell>
+                                        <Link to={"/txns/" + detail.id + "?start=" + encodeURIComponent(new Date(item.start).toLocaleDateString('en-CA')) + "&end=" + encodeURIComponent(new Date(item.end).toLocaleDateString('en-CA'))}>
+                                            {Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(item.start.replace("Z", "")))}
+                                        </Link>
+                                    </TableCell>
                                     <TableCell>{Math.round(parseFloat(item.earned) + parseFloat(item.spent))}</TableCell>
                                 </TableRow>
                             ))}
