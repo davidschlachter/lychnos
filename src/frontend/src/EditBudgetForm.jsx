@@ -13,72 +13,69 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 
-export default function EditBudget(props) {
+const signedDecimal = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
+
+export default function EditBudgetForm(props) {
     const [error, setError] = React.useState(false);
     const [submitted, setSubmitted] = React.useState(false);
-    const [budget, setBudget] = React.useState(props.seed);
-    const [sums, setSums] = React.useState({ income: sumOnSign(1), expenses: sumOnSign(-1), net: sumAll() });
+    const [budget, setBudget] = React.useState(() =>
+        Object.fromEntries(Object.entries(props.seed).map(([id, amount]) =>
+            [id, { enabled: Number(amount) !== 0, amount: String(amount) }]
+        ))
+    );
+    const categories = React.useMemo(() =>
+        [...props.categories].sort((a, b) => a.name.localeCompare(b.name)), [props.categories]);
 
-    const categories = [...props.categories].sort((a, b) => (a.name > b.name ? 1 : -1));
-    const categorybudgets = props.categorybudgets;
-
-    function updateBudget(category, amount) {
-        let b = budget;
-        b[category] = amount;
-        setBudget(b);
-        setSums({ income: sumOnSign(1), expenses: sumOnSign(-1), net: sumAll() });
+    function updateBudget(id, change) {
+        setBudget(previous => ({ ...previous, [id]: { ...previous[id], ...change } }));
+        setError(false);
     }
-    function submitForm() {
-        setSubmitted(true)
-        let req = [];
-        for (const [key, value] of Object.entries(budget)) {
-            req.push({ category: parseInt(key), amount: value })
-        }
-        (async () => {
-            const rawResponse = await fetch('/api/categorybudgets/', {
+
+    const invalid = new Set();
+    let income = 0;
+    let expenses = 0;
+    for (const [id, { enabled, amount }] of Object.entries(budget)) {
+        if (!enabled) continue;
+        const value = Number(amount);
+        if (!signedDecimal.test(amount) || !Number.isFinite(value)) invalid.add(id);
+        else if (value > 0) income += value;
+        else expenses += value;
+    }
+
+    async function submitForm(event) {
+        event.preventDefault();
+        if (invalid.size || submitted) return;
+        setSubmitted(true);
+        setError(false);
+        try {
+            const entries = Object.entries(budget).map(([id, row]) => ({
+                category: Number(id),
+                amount: row.enabled ? row.amount : '0',
+            }));
+            const response = await fetch('/api/categorybudgets/', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(req)
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(entries),
             });
-            const status = await rawResponse.status;
-            if (status === 201) {
-                window.location.href = "/app/";
-            } else {
-                setError(rawResponse.body)
+            if (response.status === 201) {
+                window.location.href = '/app/';
+                return;
             }
-        })();
-    }
-    function sumOnSign(sign) {
-        let sum = 0.0;
-        for (const [, amount] of Object.entries(budget)) {
-            if (Math.sign(amount) === sign) {
-                sum = parseFloat(sum) + parseFloat(amount);
-            }
+            setError(true);
+        } catch {
+            setError(true);
         }
-        return sum;
-    }
-    function sumAll() {
-        let sum = 0;
-        for (const [, amount] of Object.entries(budget)) {
-            sum = parseFloat(sum) + parseFloat(amount);
-        }
-        return sum;
-    }
-
-    if (error) {
-        return (
-            <p>Error: {error}</p>
-        );
+        setSubmitted(false);
     }
 
     return (
         <>
-            <Box sx={{ p: 2, pb: 8 }}>
+            <Box component="form" onSubmit={submitForm} sx={{ p: 2, pb: 8 }}>
                 <Typography variant="subtitle1" component="div" align="center" gutterBottom>
-                    Income: ${sums.income}, Expenses: ${sums.expenses}<br />
-                    Net: ${sums.net}
+                    {invalid.size ? 'Correct the highlighted amounts to see totals.' : (
+                        <>Income: ${income.toFixed(2)}, Expenses: ${expenses.toFixed(2)}<br />
+                            Net: ${(income + expenses).toFixed(2)}</>
+                    )}
                 </Typography>
                 <TableContainer component={Paper}>
                     <Table style={{ "width": "100%" }}>
@@ -91,11 +88,13 @@ export default function EditBudget(props) {
                         </TableHead>
                         <TableBody>
                             {categories.map(item => (
-                                <EditCategoryRow key={item.id} id={item.id} name={item.name} amount={getAmount(item.id, categorybudgets)} updateFunc={updateBudget} />
+                                <EditCategoryRow key={item.id} id={item.id} name={item.name} row={budget[item.id]}
+                                    invalid={invalid.has(String(item.id))} saving={submitted} updateFunc={updateBudget} />
                             ))}
                         </TableBody>
                     </Table>
                 </TableContainer>
+                {error && <p role="alert">Could not save your budget. Please try again.</p>}
                 <Stack direction="column" sx={{ justifyContent: "center" }}>
                     <Button
                         variant="contained"
@@ -107,7 +106,7 @@ export default function EditBudget(props) {
                         startIcon={<SaveIcon />}
                         loadingPosition="start"
                         sx={{ m: 1 }}
-                        onClick={submitForm}
+                        type="submit"
                     >
                         Save
                     </Button>
@@ -115,13 +114,4 @@ export default function EditBudget(props) {
             </Box>
         </>
     );
-}
-
-function getAmount(categoryID, categorybudgets) {
-    for (const cb of categorybudgets) {
-        if (cb.category === categoryID) {
-            return cb.amount;
-        }
-    }
-    return 0;
 }

@@ -5,7 +5,7 @@ import Spinner from './Spinner'
 import axios from 'axios';
 
 export default function EditBudget() {
-    const [resp, setResp] = React.useState({ categorybudgets: null, categories: null, seedBudget: null, loading: true });
+    const [resp, setResp] = React.useState({ categories: null, seedBudget: null, loading: true });
     React.useEffect(() => {
         const fetchData = async () => {
             const catsGlobal = await axios("/api/categories/");
@@ -17,7 +17,7 @@ export default function EditBudget() {
                 }
                 return bgt;
             })();
-            setResp({ categorybudgets: cbsGlobal.data, categories: catsGlobal.data, seedBudget: seed, loading: false });
+            setResp({ categories: catsGlobal.data, seedBudget: seed, loading: false });
         };
         fetchData();
     }, []);
@@ -33,7 +33,7 @@ export default function EditBudget() {
         return (
             <>
                 <Header back_visibility="visible" title="Edit budget" budgetedit={false}></Header>
-                <EditBudgetForm categorybudgets={resp.categorybudgets} categories={resp.categories} seed={resp.seedBudget} />
+                <EditBudgetForm categories={resp.categories} seed={resp.seedBudget} />
             </>
         );
     }

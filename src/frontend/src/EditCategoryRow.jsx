@@ -1,49 +1,37 @@
-import React from 'react';
 import TableCell from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 
-export default function EditCategoryRow(props) {
-    const [amount, setAmount] = React.useState(props.amount);
-    function handleInput(event) {
-        setAmount(event.target.value)
-        props.updateFunc(props.id, event.target.value)
-    }
-    const [disabled, toggleDisabled] = React.useState(props.amount === 0);
-    function handleToggle() {
-        if (disabled) {
-            toggleDisabled(false)
-        } else {
-            toggleDisabled(true)
-        }
-
-    }
-
+export default function EditCategoryRow({ id, name, row, invalid, saving, updateFunc }) {
     return (
-        <TableRow key={props.id}>
-            <TableCell><input
-                name={props.name}
-                type="checkbox"
-                checked={!disabled}
-                onClick={handleToggle}
-            /> {props.name}</TableCell>
-            <TableCell><TextField
-                disabled={disabled}
-                required
-                id={props.id + "amount"}
-                name="amount"
-                label="Amount"
-                variant="outlined"
-                align="center"
-                margin="normal"
-                autoComplete="off"
-                defaultValue={props.amount}
-                onInput={handleInput}
-                slotProps={{
-                    htmlInput: { inputMode: 'numeric', pattern: '[0-9]*' }
-                }}
-            /></TableCell>
-            <TableCell>{Math.round(amount / 12)}</TableCell>
+        <TableRow>
+            <TableCell>
+                <label>
+                    <input
+                        type="checkbox"
+                        checked={row.enabled}
+                        disabled={saving}
+                        onChange={event => updateFunc(id, { enabled: event.target.checked })}
+                    /> {name}
+                </label>
+            </TableCell>
+            <TableCell>
+                <TextField
+                    disabled={!row.enabled || saving}
+                    required
+                    id={id + "amount"}
+                    name="amount"
+                    label="Amount"
+                    margin="normal"
+                    autoComplete="off"
+                    value={row.amount}
+                    onChange={event => updateFunc(id, { amount: event.target.value })}
+                    error={invalid}
+                    helperText={invalid ? 'Enter an amount such as -1200.50 or +250.' : ''}
+                    slotProps={{ htmlInput: { 'aria-label': name + ' amount' } }}
+                />
+            </TableCell>
+            <TableCell>{invalid ? '—' : row.enabled ? Math.round(row.amount / 12) : 0}</TableCell>
         </TableRow>
     );
 }
