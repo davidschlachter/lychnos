@@ -1,3 +1,4 @@
+import useScrollRestoration from './useScrollRestoration';
 import useToday from './useToday';
 import { elapsedPercent, reportMonth } from './dates';
 import * as api from './api';
@@ -22,6 +23,7 @@ export default function CategoryDetail() {
     const today = useToday();
     const { categoryId } = useParams();
     const { response: detail, error, loading } = useFetch(api.categoryDetail(categoryId));
+    const rememberScrollPosition = useScrollRestoration(!loading && !error);
 
     if (error) {
         return <div>Error: {error}</div>;
@@ -68,7 +70,7 @@ export default function CategoryDetail() {
                                 return (
                                     <TableRow key={item.start} className="linkedRow">
                                         <TableCell>
-                                            <Link to={`/txns/${detail.id}?${query}`}>{label}</Link>
+                                            <Link onClick={rememberScrollPosition} to={`/txns/${detail.id}?${query}`}>{label}</Link>
                                         </TableCell>
                                         <TableCell>{Math.round(item.earned + item.spent)}</TableCell>
                                     </TableRow>

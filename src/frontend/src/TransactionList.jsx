@@ -1,3 +1,4 @@
+import useScrollRestoration from './useScrollRestoration';
 import { formatAmount } from './finance';
 import { transactionRange } from './dates';
 import useToday from './useToday';
@@ -19,18 +20,19 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 
 export default function TransactionList() {
     const { categoryID } = useParams();
-    const showBack = categoryID !== undefined;
+    const isCategoryList = categoryID !== undefined;
 
     const [searchParams] = useSearchParams();
     const today = useToday();
     const query = transactionRange(searchParams, today);
 
     const { response, error, loading } = useFetch(api.transactions(query));
+    const rememberScrollPosition = useScrollRestoration(isCategoryList && !loading && !error);
 
     if (loading) {
         return (
             <>
-                <Header showBack={showBack} title="Transactions" />
+                <Header showBack={isCategoryList} title="Transactions" />
                 <Spinner />
             </>
 
@@ -46,7 +48,7 @@ export default function TransactionList() {
 
     return (
         <>
-            <Header showBack={showBack} title="Transactions" />
+            <Header showBack={isCategoryList} title="Transactions" />
             <Box sx={{ pb: 8 }}>
                 <TableContainer>
                     <Table className="txnList" style={{ "width": "100%" }}>
@@ -63,7 +65,7 @@ export default function TransactionList() {
                             {txns.map(item => (
                                 <TableRow key={item.key} className="linkedRow">
                                     <TableCell>
-                                        <Link to={"/txn/" + item.id}>
+                                        <Link onClick={rememberScrollPosition} to={"/txn/" + item.id}>
                                             {item.description}
                                         </Link>
                                     </TableCell>

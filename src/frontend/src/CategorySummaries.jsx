@@ -1,8 +1,8 @@
+import useScrollRestoration from './useScrollRestoration';
 import useToday from './useToday';
 import { elapsedPercent } from './dates';
 import { sortSummaries } from './budget';
 import * as api from './api';
-import { useLayoutEffect } from 'react';
 import useFetch from './useFetch';
 import './CategorySummaries.css';
 import FillBar from './FillBar'
@@ -22,19 +22,7 @@ import { Link } from 'react-router-dom';
 export default function CategorySummaries() {
     const today = useToday();
     const { response: data, error, loading } = useFetch(api.categorySummaries);
-
-    useLayoutEffect(() => {
-        if (loading || !Array.isArray(data)) return;
-        const position = sessionStorage.getItem('scrollPosition');
-        if (position !== null) {
-            window.scrollTo(0, Number(position));
-            sessionStorage.removeItem('scrollPosition');
-        }
-    }, [loading, data]);
-
-    function rememberScrollPosition() {
-        sessionStorage.setItem('scrollPosition', String(window.scrollY));
-    }
+    const rememberScrollPosition = useScrollRestoration(!loading && !error);
 
     if (error) {
         return <div>Error: {error}</div>;
