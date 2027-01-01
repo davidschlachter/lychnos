@@ -15,7 +15,7 @@ import Typography from '@mui/material/Typography';
 
 const signedDecimal = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
 
-export default function EditBudgetForm({ budget, onChange }) {
+export default function EditBudgetForm({ categoryIds, budget, onChange }) {
     const [status, setStatus] = React.useState('idle');
     const submitted = status === 'saving';
 
@@ -25,10 +25,11 @@ export default function EditBudgetForm({ budget, onChange }) {
     }
 
     const invalid = new Set();
-    const enabledRows = budget.filter(row => row.enabled);
+    const enabledIds = categoryIds.filter(id => budget[id].enabled);
     let income = 0;
     let expenses = 0;
-    for (const { id, amount } of enabledRows) {
+    for (const id of enabledIds) {
+        const { amount } = budget[id];
         const value = Number(amount);
         if (!signedDecimal.test(amount) || !Number.isFinite(value)) invalid.add(id);
         else if (value > 0) income += value;
@@ -37,13 +38,13 @@ export default function EditBudgetForm({ budget, onChange }) {
 
     async function submitForm(event) {
         event.preventDefault();
-        if (!budget.length || invalid.size || submitted) return;
+        if (!categoryIds.length || invalid.size || submitted) return;
         setStatus('saving');
         try {
             // The replacement API rejects empty arrays and skips zero amounts.
-            const payload = enabledRows.length
-                ? enabledRows.map(({ id, amount }) => ({ category: Number(id), amount }))
-                : [{ category: Number(budget[0].id), amount: '0' }];
+            const payload = enabledIds.length
+                ? enabledIds.map(id => ({ category: Number(id), amount: budget[id].amount }))
+                : [{ category: Number(categoryIds[0]), amount: '0' }];
             const response = await fetch('/api/categorybudgets/', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -78,9 +79,9 @@ export default function EditBudgetForm({ budget, onChange }) {
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {budget.map(row => (
-                                <EditCategoryRow key={row.id} row={row}
-                                    invalid={invalid.has(row.id)} saving={submitted} onChange={updateBudget} />
+                            {categoryIds.map(id => (
+                                <EditCategoryRow key={id} row={budget[id]}
+                                    invalid={invalid.has(id)} saving={submitted} onChange={updateBudget} />
                             ))}
                         </TableBody>
                     </Table>
@@ -93,7 +94,7 @@ export default function EditBudgetForm({ budget, onChange }) {
                         size="large"
                         align="center"
                         loading={submitted}
-                        disabled={submitted || !budget.length}
+                        disabled={submitted || !categoryIds.length}
                         startIcon={<SaveIcon />}
                         loadingPosition="start"
                         sx={{ m: 1 }}

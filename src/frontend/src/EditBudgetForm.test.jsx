@@ -105,3 +105,15 @@ test('a failed HTTP response stops the other budget request and reports an error
     expect((await screen.findByRole('alert')).textContent).toContain('Could not load');
     expect(fetch.mock.calls[1][1].signal.aborted).toBe(true);
 });
+
+test('keeps alphabetical order and edits the correct category for sparse IDs', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+        .mockResolvedValueOnce(Response.json([{ id: 7, name: 'Rent' }, { id: 91, name: 'Food' }]))
+        .mockResolvedValueOnce(Response.json([{ category: 91, amount: '-80' }, { category: 7, amount: '-500' }])));
+    render(<MemoryRouter><EditBudget /></MemoryRouter>);
+    const food = await screen.findByLabelText('Food amount');
+    expect(screen.getAllByRole('textbox').map(input => input.value)).toEqual(['-80', '-500']);
+    fireEvent.change(food, { target: { value: '-95' } });
+    expect(screen.getByLabelText('Rent amount').value).toBe('-500');
+    expect(screen.getByText(/Net: \$-595\.00/)).toBeTruthy();
+});
