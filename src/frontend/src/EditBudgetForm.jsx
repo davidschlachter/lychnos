@@ -1,3 +1,4 @@
+import { budgetTotals } from './budget';
 import React from 'react';
 import EditCategoryRow from './EditCategoryRow';
 import Box from '@mui/material/Box';
@@ -13,8 +14,6 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 
-const signedDecimal = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
-
 export default function EditBudgetForm({ categoryIds, budget, onChange }) {
     const [status, setStatus] = React.useState('idle');
     const submitted = status === 'saving';
@@ -24,17 +23,7 @@ export default function EditBudgetForm({ categoryIds, budget, onChange }) {
         setStatus('idle');
     }
 
-    const invalid = new Set();
-    const enabledIds = categoryIds.filter(id => budget[id].enabled);
-    let income = 0;
-    let expenses = 0;
-    for (const id of enabledIds) {
-        const { amount } = budget[id];
-        const value = Number(amount);
-        if (!signedDecimal.test(amount) || !Number.isFinite(value)) invalid.add(id);
-        else if (value > 0) income += value;
-        else expenses += value;
-    }
+    const { invalid, enabledIds, income, expenses, net } = budgetTotals(categoryIds, budget);
 
     async function submitForm(event) {
         event.preventDefault();
@@ -65,8 +54,8 @@ export default function EditBudgetForm({ categoryIds, budget, onChange }) {
             <Box component="form" onSubmit={submitForm} sx={{ p: 2, pb: 8 }}>
                 <Typography variant="subtitle1" component="div" align="center" gutterBottom>
                     {invalid.size ? 'Correct the highlighted amounts to see totals.' : (
-                        <>Income: ${income.toFixed(2)}, Expenses: ${expenses.toFixed(2)}<br />
-                            Net: ${(income + expenses).toFixed(2)}</>
+                        <>Income: ${income}, Expenses: ${expenses}<br />
+                            Net: ${net}</>
                     )}
                 </Typography>
                 <TableContainer component={Paper}>

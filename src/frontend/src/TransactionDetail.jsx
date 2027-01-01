@@ -1,3 +1,4 @@
+import { formatAmount } from './finance';
 import { transactionSplits } from './apiResponses';
 import FriendlyDate from './FriendlyDate';
 import Header from './Header';
@@ -36,7 +37,7 @@ export default function TransactionDetail() {
                             From: {item.sourceName} <br />
                             To: {item.destinationName} <br />
                             Date: <FriendlyDate date={item.date} /> <br />
-                            Amount: ${item.amount.toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 })} <br />
+                            Amount: ${formatAmount(item.amount)} <br />
                             Category: {item.categoryName}
                         </Typography>
                     </Box>
@@ -45,4 +46,3 @@ export default function TransactionDetail() {
         </>
     );
 }
-

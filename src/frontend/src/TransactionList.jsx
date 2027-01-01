@@ -1,3 +1,6 @@
+import { formatAmount } from './finance';
+import { transactionRange } from './dates';
+import useToday from './useToday';
 import { transactions } from './apiResponses';
 import './TransactionList.css';
 import AccountIcon from './AccountIcon';
@@ -24,18 +27,10 @@ export default function TransactionList() {
     }
 
     const [searchParams] = useSearchParams();
-    let start = searchParams.get("start");
-    let end = searchParams.get("end");
+    const today = useToday();
+    const query = transactionRange(searchParams, today);
 
-    // Default date range: today - 30 days
-    if (start == null) {
-        start = new Date(new Date().setDate(new Date().getDate() - 30)).toLocaleDateString('en-CA');
-    }
-    if (end == null) {
-        end = new Date().toLocaleDateString('en-CA')
-    }
-
-    const { response, error, loading } = useFetch('/api/transactions', { query: { start, end }, normalize: transactions });
+    const { response, error, loading } = useFetch('/api/transactions', { query, normalize: transactions });
 
     if (loading) {
         return (
@@ -77,7 +72,7 @@ export default function TransactionList() {
                                             {item.description}
                                         </Link>
                                     </TableCell>
-                                    <TableCell>{item.amount.toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 })}</TableCell>
+                                    <TableCell>{formatAmount(item.amount)}</TableCell>
                                     <TableCell><AccountIcon account_id={item.sourceId} /> <span className="srcName">{item.sourceName}</span></TableCell>
                                     <TableCell>{item.destinationName}</TableCell>
                                     <TableCell><FriendlyDate date={item.date} /></TableCell>

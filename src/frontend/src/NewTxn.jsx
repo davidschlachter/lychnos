@@ -1,3 +1,5 @@
+import useToday from './useToday';
+import { localDate } from './dates';
 import { accounts } from './apiResponses';
 import * as React from 'react';
 import useFetch from './useFetch';
@@ -34,7 +36,7 @@ export default function NewTxn() {
         return true;
     }
 
-    let now = new Date()
+    const today = useToday();
 
     return (
         <>
@@ -62,10 +64,7 @@ export default function NewTxn() {
                         align="center"
                         margin="normal"
                         autoComplete="off"
-                        // en-CA is different between iOS Safari and every other
-                        // browser! However, fr-CA seems to always be
-                        // yyyy-mm-dd.
-                        defaultValue={now.toLocaleDateString('fr-CA')}
+                        defaultValue={localDate(today)}
                     />
                     <CategoriesInput name="category_name" label="Category" />
                     <TextField

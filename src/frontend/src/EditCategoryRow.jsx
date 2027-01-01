@@ -1,3 +1,4 @@
+import { monthlyBudget } from './budget';
 import TableCell from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
@@ -32,7 +33,7 @@ export default function EditCategoryRow({ row, invalid, saving, onChange }) {
                     slotProps={{ htmlInput: { 'aria-label': name + ' amount' } }}
                 />
             </TableCell>
-            <TableCell>{invalid ? '—' : row.enabled ? Math.round(row.amount / 12) : 0}</TableCell>
+            <TableCell>{invalid ? '—' : monthlyBudget(row)}</TableCell>
         </TableRow>
     );
 }

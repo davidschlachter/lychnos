@@ -1,3 +1,6 @@
+import useToday from './useToday';
+import { elapsedPercent, reportMonth } from './dates';
+import { categoryActivity, monthlyTotal } from './budget';
 import { categoryDetail } from './apiResponses';
 import useFetch from './useFetch';
 import AmountLeft from './AmountLeft';
@@ -17,6 +20,7 @@ import Typography from '@mui/material/Typography';
 import { Link, useParams } from 'react-router-dom';
 
 export default function CategoryDetail() {
+    const today = useToday();
     const { categoryId } = useParams();
     const { response: detail, error, loading } = useFetch(
         '/api/reports/categorysummary/' + categoryId, { normalize: categoryDetail }
@@ -35,13 +39,10 @@ export default function CategoryDetail() {
         );
     }
 
-    const start = new Date(detail.start)
-    const end = new Date(detail.end)
-    const now = new Date()
-    const timeSpent = (Math.abs(now - start) / Math.abs(end - start)) * 100
-    const totalSpent = detail.totals.reduce((total, item) =>
-        total + Math.round(item.earned + item.spent), 0);
-    const actualLabel = totalSpent > 0 ? 'Earned so far' : 'Spent so far';
+    const timeSpent = elapsedPercent(detail, today);
+    const { total: totalSpent, earned } = categoryActivity(detail.totals);
+    const actualLabel = earned ? 'Earned so far' : 'Spent so far';
+
     return (
         <>
             <Header back_visibility="visible" title="Category details"></Header>
@@ -66,16 +67,17 @@ export default function CategoryDetail() {
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {detail.totals.map(item => (
-                                <TableRow key={item.start} className="linkedRow">
-                                    <TableCell>
-                                        <Link to={"/txns/" + detail.id + "?start=" + encodeURIComponent(new Date(item.start).toLocaleDateString('en-CA')) + "&end=" + encodeURIComponent(new Date(item.end).toLocaleDateString('en-CA'))}>
-                                            {Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(item.start.replace("Z", "")))}
-                                        </Link>
-                                    </TableCell>
-                                    <TableCell>{Math.round(item.earned + item.spent)}</TableCell>
-                                </TableRow>
-                            ))}
+                            {detail.totals.map(item => {
+                                const { label, query } = reportMonth(item);
+                                return (
+                                    <TableRow key={item.start} className="linkedRow">
+                                        <TableCell>
+                                            <Link to={`/txns/${detail.id}?${query}`}>{label}</Link>
+                                        </TableCell>
+                                        <TableCell>{monthlyTotal(item)}</TableCell>
+                                    </TableRow>
+                                );
+                            })}
                         </TableBody>
                     </Table>
                 </TableContainer>

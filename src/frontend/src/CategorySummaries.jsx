@@ -1,3 +1,6 @@
+import useToday from './useToday';
+import { elapsedPercent } from './dates';
+import { sortSummaries } from './budget';
 import { categorySummaries } from './apiResponses';
 import { useLayoutEffect } from 'react';
 import useFetch from './useFetch';
@@ -17,6 +20,7 @@ import TableRow from '@mui/material/TableRow';
 import { Link } from 'react-router-dom';
 
 export default function CategorySummaries() {
+    const today = useToday();
     const { response: data, error, loading } = useFetch('/api/reports/categorysummary/', { normalize: categorySummaries });
 
     useLayoutEffect(() => {
@@ -56,18 +60,8 @@ export default function CategorySummaries() {
         );
     }
 
-    const start = new Date(data[0].start)
-    const end = new Date(data[0].end)
-    const now = new Date()
-    const timeSpent = (Math.abs(now - start) / Math.abs(end - start)) * 100
-
-    const summaries = [...data].sort((a, b) => {
-        // Sort by whatever is greater for a given category: the amount
-        // budgeted or the amount actually spent.
-        let aKey = Math.abs(a.amount) > Math.abs(a.sum) ? a.amount : a.sum
-        let bKey = Math.abs(b.amount) > Math.abs(b.sum) ? b.amount : b.sum
-        return aKey > bKey ? 1 : -1
-    });
+    const timeSpent = elapsedPercent(data[0], today);
+    const summaries = sortSummaries(data);
 
     return (
         <>
