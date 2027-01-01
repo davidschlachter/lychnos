@@ -15,7 +15,7 @@ export default function TransactionDetail() {
     if (loading) {
         return (
             <>
-                <Header back_visibility="visible" title="Transaction details"></Header>
+                <Header showBack title="Transaction details" />
                 <Spinner />
             </>
         );
@@ -26,7 +26,7 @@ export default function TransactionDetail() {
 
     return (
         <>
-            <Header back_visibility="visible" title="Transaction details"></Header>
+            <Header showBack title="Transaction details" />
             <Box sx={{ p: 2, pb: 8 }}>
                 {response.map(item => (
                     <Box key={item.key} sx={{ mb: 2 }}>

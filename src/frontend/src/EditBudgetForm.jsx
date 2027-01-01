@@ -78,7 +78,6 @@ export default function EditBudgetForm({ categoryIds, initialBudget }) {
                         variant="contained"
                         name="submitButton"
                         size="large"
-                        align="center"
                         loading={submitted}
                         disabled={submitted || !categoryIds.length}
                         startIcon={<SaveIcon />}

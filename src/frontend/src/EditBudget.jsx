@@ -28,7 +28,7 @@ export default function EditBudget() {
 
     return (
         <>
-            <Header back_visibility="visible" title="Edit budget" />
+            <Header showBack title="Edit budget" />
             {loadFailed ? <p role="alert">Could not load the budget.</p> :
                 model ? <EditBudgetForm categoryIds={model.categoryIds} initialBudget={model.budget} /> : <Spinner />}
         </>

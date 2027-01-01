@@ -1,5 +1,5 @@
 
-export default function AccountIcon(props) {
+export default function AccountIcon({ accountId }) {
     /* This is just a table of my personal asset account IDs. If you're also
     using lychnos, you'll have to modify this to match your needs  :)
     TODO(davidschlachter): generate this list dynamically based on the contents
@@ -24,8 +24,8 @@ export default function AccountIcon(props) {
         "1948": "3.png",
     };
     let icon = icons["0"];
-    if (props.account_id in icons) {
-        icon = icons[props.account_id];
+    if (accountId in icons) {
+        icon = icons[accountId];
     }
     let iconPath = "/app/account_icons/" + icon;
     return (

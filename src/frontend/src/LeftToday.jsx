@@ -8,8 +8,8 @@ const classes = {
     exceeded: 'budgetStatusExceedExpectations',
 };
 
-export default function LeftToday({ actual, budgetted, timeSpent }) {
-    const { ahead, status, difference } = dailyBalance(actual, budgetted, timeSpent);
+export default function LeftToday({ actual, budget, percentElapsed }) {
+    const { ahead, status, difference } = dailyBalance(actual, budget, percentElapsed);
     const rounded = Math.round(difference);
     return <span className={classes[status]}>{ahead && rounded > 0 && '−'}{rounded}</span>;
 }

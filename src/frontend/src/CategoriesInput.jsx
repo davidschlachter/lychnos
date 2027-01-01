@@ -3,15 +3,15 @@ import useFetch from "./useFetch";
 import Autocomplete from '@mui/material/Autocomplete';
 import TextField from '@mui/material/TextField';
 
-export default function CategoriesInput(props) {
+export default function CategoriesInput({ name, label }) {
     const { response, error, loading } = useFetch(api.categories);
 
     if (loading) {
         return (
             <TextField
                 disabled
-                label={props.label}
-                name={props.name}
+                label={label}
+                name={name}
                 margin="normal"
                 variant="outlined"
             />
@@ -20,8 +20,8 @@ export default function CategoriesInput(props) {
     if (error) {
         return (
             <TextField
-                label={props.label}
-                name={props.name}
+                label={label}
+                name={name}
                 margin="normal"
                 autoComplete="off"
                 variant="outlined"
@@ -30,16 +30,14 @@ export default function CategoriesInput(props) {
     }
     return (
         <Autocomplete
-            id={props.name}
+            id={name}
             openOnFocus
-            disableClearable={false}
             options={response.filter(c => c.ignore === false).map(c => (c.name)).sort()}
             sx={{ width: 300 }}
-            autoComplete="off"
             renderInput={(params) => <TextField
                 {...params}
-                label={props.label}
-                name={props.name}
+                label={label}
+                name={name}
                 margin="normal"
                 autoComplete="off"
                 variant="outlined"

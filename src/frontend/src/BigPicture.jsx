@@ -40,7 +40,7 @@ export default function BigPicture() {
     if (loading) {
         return (
             <>
-                <Header back_visibility="visible" title="Big Picture" />
+                <Header showBack title="Big Picture" />
                 <Spinner />
             </>
         );
@@ -51,7 +51,7 @@ export default function BigPicture() {
 
     return (
         <>
-            <Header back_visibility="visible" title="Big Picture" />
+            <Header showBack title="Big Picture" />
             <Box sx={{ p: 2, pb: 8 }}>
                 <Typography variant="body1" component="div" align="center" gutterBottom>
                     Net worth is currently <span className="bigPictureNumber">${formatDollars(netWorth)}</span>

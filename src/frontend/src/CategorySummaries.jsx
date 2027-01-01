@@ -43,7 +43,7 @@ export default function CategorySummaries() {
     if (loading) {
         return (
             <>
-                <Header back_visibility="hidden" title="Category summaries" budgetedit={true}></Header>
+                <Header title="Category summaries" showEditBudget showBigPicture />
                 <Spinner />
             </>
         );
@@ -52,7 +52,7 @@ export default function CategorySummaries() {
     if (data.length === 0) {
         return (
             <>
-                <Header back_visibility="hidden" title="Category summaries" budgetedit={true}></Header>
+                <Header title="Category summaries" showEditBudget showBigPicture />
                 <Box sx={{ p: 2, pb: 8 }}>
                     <div>Please <Link to="/budget/">create a budget for this year</Link>.</div>
                 </Box>
@@ -60,12 +60,12 @@ export default function CategorySummaries() {
         );
     }
 
-    const timeSpent = elapsedPercent(data[0], today);
+    const percentElapsed = elapsedPercent(data[0], today);
     const summaries = sortSummaries(data);
 
     return (
         <>
-            <Header back_visibility="hidden" title="Category summaries" budgetedit={true}></Header>
+            <Header title="Category summaries" showEditBudget showBigPicture />
             <Box sx={{ p: 2, pb: 8 }}>
                 <TableContainer component={Paper} style={{ "overflowY": "hidden" }}>
                     <Table style={{ "width": "100%" }}>
@@ -84,13 +84,13 @@ export default function CategorySummaries() {
                                             {item.name}
                                         </Link>
                                     </TableCell>
-                                    <TableCell width="99%"><FillBar amount={item.amount} sum={item.sum} now={timeSpent}></FillBar></TableCell>
+                                    <TableCell width="99%"><FillBar budget={item.amount} actual={item.sum} percentElapsed={percentElapsed} /></TableCell>
                                     <TableCell style={{
                                         'fontFamily': "monospace",
                                         'textAlign': "right",
                                         'fontSize': "110%",
                                         'fontWeight': "600"
-                                    }}><LeftToday actual={item.sum} budgetted={item.amount} timeSpent={timeSpent} /></TableCell>
+                                    }}><LeftToday actual={item.sum} budget={item.amount} percentElapsed={percentElapsed} /></TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

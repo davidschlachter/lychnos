@@ -72,7 +72,7 @@ export default function NewTxn() {
 
     return (
         <>
-            <Header back_visibility="hidden" title="New transaction"></Header>
+            <Header title="New transaction" />
             <Box sx={{ p: 2, pb: 8 }} component="form" action={api.transactionFormAction} method="POST" onSubmit={handleSubmit}>
                 <Stack direction="column">
                     <TextField
@@ -81,7 +81,6 @@ export default function NewTxn() {
                         id="description"
                         label="Description"
                         variant="outlined"
-                        align="center"
                         margin="normal"
                         autoComplete="off"
                     />
@@ -93,7 +92,6 @@ export default function NewTxn() {
                         name="date"
                         type="date"
                         variant="outlined"
-                        align="center"
                         margin="normal"
                         autoComplete="off"
                         slotProps={{ htmlInput: { max: '9999-12-31' } }}
@@ -106,7 +104,6 @@ export default function NewTxn() {
                         name="amount"
                         label="Amount"
                         variant="outlined"
-                        align="center"
                         margin="normal"
                         autoComplete="off"
                         slotProps={{

@@ -30,28 +30,28 @@ export default function CategoryDetail() {
     if (loading) {
         return (
             <>
-                <Header back_visibility="visible" title="Category details"></Header>
+                <Header showBack title="Category details" />
                 <Spinner />
             </>
         );
     }
 
-    const timeSpent = elapsedPercent(detail, today);
+    const percentElapsed = elapsedPercent(detail, today);
     const actualLabel = detail.sum > 0 ? 'Earned so far' : 'Spent so far';
 
     return (
         <>
-            <Header back_visibility="visible" title="Category details"></Header>
+            <Header showBack title="Category details" />
             <Box sx={{ p: 2, pb: 8 }}>
                 <Typography variant="h6" component="div" align="center" gutterBottom>
                     {detail.name}
                 </Typography>
                 <Typography variant="subtitle1" component="div" align="center" gutterBottom>
                     Budgeted: {detail.amount}, {actualLabel}: {Math.round(detail.sum)}<br />
-                    Left per month: <AmountLeft amount={detail.amount} sum={detail.sum} timeSpent={timeSpent} />{"; Left today: "} <LeftToday actual={detail.sum} budgetted={detail.amount} timeSpent={timeSpent} />
+                    Left per month: <AmountLeft budget={detail.amount} actual={detail.sum} percentElapsed={percentElapsed} />{"; Left today: "} <LeftToday actual={detail.sum} budget={detail.amount} percentElapsed={percentElapsed} />
                 </Typography>
                 <div style={{ "width": "100%" }}>
-                    <FillBar amount={detail.amount} sum={detail.sum} now={timeSpent}></FillBar>
+                    <FillBar budget={detail.amount} actual={detail.sum} percentElapsed={percentElapsed} />
                 </div>
                 <br />
                 <TableContainer component={Paper}>

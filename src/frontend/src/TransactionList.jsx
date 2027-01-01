@@ -19,12 +19,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 
 export default function TransactionList() {
     const { categoryID } = useParams();
-    let back_visibility;
-    if (typeof categoryID === 'undefined') {
-        back_visibility = "hidden";
-    } else {
-        back_visibility = "visible";
-    }
+    const showBack = categoryID !== undefined;
 
     const [searchParams] = useSearchParams();
     const today = useToday();
@@ -35,7 +30,7 @@ export default function TransactionList() {
     if (loading) {
         return (
             <>
-                <Header back_visibility={back_visibility} title="Transactions"></Header>
+                <Header showBack={showBack} title="Transactions" />
                 <Spinner />
             </>
 
@@ -51,7 +46,7 @@ export default function TransactionList() {
 
     return (
         <>
-            <Header back_visibility={back_visibility} title="Transactions"></Header>
+            <Header showBack={showBack} title="Transactions" />
             <Box sx={{ pb: 8 }}>
                 <TableContainer>
                     <Table className="txnList" style={{ "width": "100%" }}>
@@ -73,7 +68,7 @@ export default function TransactionList() {
                                         </Link>
                                     </TableCell>
                                     <TableCell>{formatAmount(item.amount)}</TableCell>
-                                    <TableCell><AccountIcon account_id={item.sourceId} /> <span className="srcName">{item.sourceName}</span></TableCell>
+                                    <TableCell><AccountIcon accountId={item.sourceId} /> <span className="srcName">{item.sourceName}</span></TableCell>
                                     <TableCell>{item.destinationName}</TableCell>
                                     <TableCell><FriendlyDate date={item.date} /></TableCell>
                                 </TableRow>
