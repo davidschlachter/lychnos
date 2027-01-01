@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, test, vi } from 'vitest';
 import BigPicture from './BigPicture';
 import TransactionList from './TransactionList';
@@ -31,4 +31,20 @@ test('Big Picture groups each period in a table body', async () => {
     for (const table of tables) {
         expect(table.querySelectorAll('tbody > tr')).toHaveLength(3);
     }
+});
+
+test('a category filter can match a later transaction split', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json([
+        { id: 12, attributes: { transactions: [
+            { description: 'Rent', amount: '500', date: '2026-01-01', category_id: 1 },
+            { description: 'Food', amount: '20', date: '2026-01-01', category_id: 2 },
+        ] } },
+    ])));
+    render(
+        <MemoryRouter initialEntries={['/txns/2']}>
+            <Routes><Route path="/txns/:categoryID" element={<TransactionList />} /></Routes>
+        </MemoryRouter>
+    );
+    expect((await screen.findByText('Food')).getAttribute('href')).toBe('/txn/12');
+    expect(screen.queryByText('Rent')).toBeNull();
 });

@@ -20,7 +20,9 @@ export default function useFetch(url, options = {}) {
     const method = options.method || "GET";
     const body = method === "GET" ? undefined : JSON.stringify(options.body);
 
-    const request = useMemo(() => ({ requestUrl, method, body }), [requestUrl, method, body]);
+    const { normalize } = options;
+    const request = useMemo(() => ({ requestUrl, method, body, normalize }),
+        [requestUrl, method, body, normalize]);
     const [result, setResult] = useState(null);
 
     useEffect(() => {
@@ -34,7 +36,7 @@ export default function useFetch(url, options = {}) {
                     headers: { "Content-Type": "application/json" },
                     body: request.body,
                     signal,
-                });
+                }, request.normalize);
                 if (!signal.aborted) {
                     setResult({ request, data: { response, error: false, loading: false } });
                 }

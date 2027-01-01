@@ -1,3 +1,4 @@
+import { categorySummaries } from './apiResponses';
 import { useLayoutEffect } from 'react';
 import useFetch from './useFetch';
 import './CategorySummaries.css';
@@ -16,7 +17,7 @@ import TableRow from '@mui/material/TableRow';
 import { Link } from 'react-router-dom';
 
 export default function CategorySummaries() {
-    const { response: data, error, loading } = useFetch('/api/reports/categorysummary/');
+    const { response: data, error, loading } = useFetch('/api/reports/categorysummary/', { normalize: categorySummaries });
 
     useLayoutEffect(() => {
         if (loading || !Array.isArray(data)) return;
@@ -44,17 +45,6 @@ export default function CategorySummaries() {
         );
     }
 
-    if (!Array.isArray(data)) {
-        return (
-            <>
-                <Header back_visibility="hidden" title="Category summaries" budgetedit={true}></Header>
-                <Box sx={{ p: 2, pb: 8 }}>
-                    <div>Error: no category summary data could be fetched.</div>
-                </Box>
-            </>
-        );
-    }
-
     if (data.length === 0) {
         return (
             <>
@@ -74,8 +64,8 @@ export default function CategorySummaries() {
     const summaries = [...data].sort((a, b) => {
         // Sort by whatever is greater for a given category: the amount
         // budgeted or the amount actually spent.
-        let aKey = Math.abs(+a.amount) > Math.abs(+a.sum) ? +a.amount : +a.sum
-        let bKey = Math.abs(+b.amount) > Math.abs(+b.sum) ? +b.amount : +b.sum
+        let aKey = Math.abs(a.amount) > Math.abs(a.sum) ? a.amount : a.sum
+        let bKey = Math.abs(b.amount) > Math.abs(b.sum) ? b.amount : b.sum
         return aKey > bKey ? 1 : -1
     });
 
@@ -94,9 +84,9 @@ export default function CategorySummaries() {
                         </TableHead>
                         <TableBody>
                             {summaries.map(item => (
-                                <TableRow key={item.category_budget_id} className="linkedRow">
+                                <TableRow key={item.categoryBudgetId} className="linkedRow">
                                     <TableCell>
-                                        <Link to={"/categorydetail/" + item.category_budget_id} onClick={rememberScrollPosition}>
+                                        <Link to={"/categorydetail/" + item.categoryBudgetId} onClick={rememberScrollPosition}>
                                             {item.name}
                                         </Link>
                                     </TableCell>

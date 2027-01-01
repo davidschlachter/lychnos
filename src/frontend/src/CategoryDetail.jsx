@@ -1,3 +1,4 @@
+import { categoryDetail } from './apiResponses';
 import useFetch from './useFetch';
 import AmountLeft from './AmountLeft';
 import Box from '@mui/material/Box';
@@ -17,8 +18,8 @@ import { Link, useParams } from 'react-router-dom';
 
 export default function CategoryDetail() {
     const { categoryId } = useParams();
-    const { response: details, error, loading } = useFetch(
-        '/api/reports/categorysummary/' + categoryId
+    const { response: detail, error, loading } = useFetch(
+        '/api/reports/categorysummary/' + categoryId, { normalize: categoryDetail }
     );
 
     if (error) {
@@ -34,21 +35,12 @@ export default function CategoryDetail() {
         );
     }
 
-    if (details?.error) {
-        return <div>Error: {details.error}</div>;
-    }
-
-    const detail = details?.[0];
-    if (!Array.isArray(detail?.totals)) {
-        return <div>Error: no category details could be fetched.</div>;
-    }
-
     const start = new Date(detail.start)
     const end = new Date(detail.end)
     const now = new Date()
     const timeSpent = (Math.abs(now - start) / Math.abs(end - start)) * 100
     const totalSpent = detail.totals.reduce((total, item) =>
-        total + Math.round(parseFloat(item.earned) + parseFloat(item.spent)), 0);
+        total + Math.round(item.earned + item.spent), 0);
     const actualLabel = totalSpent > 0 ? 'Earned so far' : 'Spent so far';
     return (
         <>
@@ -81,7 +73,7 @@ export default function CategoryDetail() {
                                             {Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(item.start.replace("Z", "")))}
                                         </Link>
                                     </TableCell>
-                                    <TableCell>{Math.round(parseFloat(item.earned) + parseFloat(item.spent))}</TableCell>
+                                    <TableCell>{Math.round(item.earned + item.spent)}</TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

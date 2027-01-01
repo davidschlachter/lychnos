@@ -1,3 +1,4 @@
+import { accounts } from './apiResponses';
 import * as React from 'react';
 import useFetch from './useFetch';
 import AccountsInput from "./AccountsInput";
@@ -11,20 +12,20 @@ import TextField from '@mui/material/TextField';
 
 function accountOptions(response) {
     // Keep the first account for each name, in API order.
-    const accountsByName = (response ?? []).reduce((accounts, { attributes }) => {
-        if (!accounts.has(attributes.name)) accounts.set(attributes.name, attributes);
-        return accounts;
+    const accountsByName = (response ?? []).reduce((byName, account) => {
+        if (!byName.has(account.name)) byName.set(account.name, account);
+        return byName;
     }, new Map());
     return Array.from(accountsByName.values(), account => ({
         label: account.name,
         displayName: account.type === 'asset'
-            ? `${account.name} ($${account.current_balance})`
+            ? `${account.name} ($${account.currentBalance})`
             : account.name,
     }));
 }
 
 export default function NewTxn() {
-    const { response, loading, error } = useFetch('/api/accounts/?type=asset&type=revenue&type=expense');
+    const { response, loading, error } = useFetch('/api/accounts/?type=asset&type=revenue&type=expense', { normalize: accounts });
     const options = React.useMemo(() => accountOptions(response), [response]);
     const accountProps = { options, loading, error };
     const [submitted, setSubmitted] = React.useState(false);

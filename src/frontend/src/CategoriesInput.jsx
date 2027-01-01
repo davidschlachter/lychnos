@@ -1,14 +1,10 @@
+import { categories } from './apiResponses';
 import useFetch from "./useFetch";
 import Autocomplete from '@mui/material/Autocomplete';
 import TextField from '@mui/material/TextField';
 
 export default function CategoriesInput(props) {
-    const { response, error, loading } = useFetch(
-        "/api/categories/",
-        {
-            query: {},
-        }
-    );
+    const { response, error, loading } = useFetch('/api/categories/', { normalize: categories });
 
     if (loading) {
         return (

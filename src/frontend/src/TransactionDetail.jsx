@@ -1,3 +1,4 @@
+import { transactionSplits } from './apiResponses';
 import FriendlyDate from './FriendlyDate';
 import Header from './Header';
 import Spinner from "./Spinner";
@@ -8,12 +9,7 @@ import { useParams } from "react-router-dom";
 
 export default function TransactionDetail() {
     const { txnID } = useParams();
-    const { response, error, loading } = useFetch(
-        "/api/transactions/" + txnID,
-        {
-            query: {},
-        }
-    );
+    const { response, error, loading } = useFetch('/api/transactions/' + txnID, { normalize: transactionSplits });
 
     if (loading) {
         return (
@@ -26,24 +22,25 @@ export default function TransactionDetail() {
     if (error) {
         return <div className="error">{error}</div>;
     }
-    if (typeof response !== 'undefined' && "error" in response) {
-        return <div className="error">Error: {response.error}</div>;
-    }
 
     return (
         <>
             <Header back_visibility="visible" title="Transaction details"></Header>
             <Box sx={{ p: 2, pb: 8 }}>
-                <Typography variant="h6" component="div" align="center" gutterBottom>
-                    {response.attributes.transactions[0].description}
-                </Typography>
-                <Typography variant="subtitle1" component="div" align="left" gutterBottom>
-                    From: {response.attributes.transactions[0].source_name} <br />
-                    To: {response.attributes.transactions[0].destination_name} <br />
-                    Date: <FriendlyDate date={response.attributes.transactions[0].date} /> <br />
-                    Amount: ${parseFloat(response.attributes.transactions[0].amount).toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 })} <br />
-                    Category: {response.attributes.transactions[0].category_name}
-                </Typography>
+                {response.map(item => (
+                    <Box key={item.key} sx={{ mb: 2 }}>
+                        <Typography variant="h6" component="div" align="center" gutterBottom>
+                            {item.description}
+                        </Typography>
+                        <Typography variant="subtitle1" component="div" align="left" gutterBottom>
+                            From: {item.sourceName} <br />
+                            To: {item.destinationName} <br />
+                            Date: <FriendlyDate date={item.date} /> <br />
+                            Amount: ${item.amount.toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 })} <br />
+                            Category: {item.categoryName}
+                        </Typography>
+                    </Box>
+                ))}
             </Box>
         </>
     );

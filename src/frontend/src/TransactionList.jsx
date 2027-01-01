@@ -1,3 +1,4 @@
+import { transactions } from './apiResponses';
 import './TransactionList.css';
 import AccountIcon from './AccountIcon';
 import FriendlyDate from './FriendlyDate';
@@ -34,15 +35,7 @@ export default function TransactionList() {
         end = new Date().toLocaleDateString('en-CA')
     }
 
-    const { response, error, loading } = useFetch(
-        "/api/transactions",
-        {
-            query: {
-                start: start,
-                end: end
-            },
-        }
-    );
+    const { response, error, loading } = useFetch('/api/transactions', { query: { start, end }, normalize: transactions });
 
     if (loading) {
         return (
@@ -56,13 +49,10 @@ export default function TransactionList() {
     if (error) {
         return <div className="error">{error}</div>;
     }
-    if (typeof response !== 'undefined' && "error" in response) {
-        return <div className="error">Error: {response.error}</div>;
-    }
 
     const txns = categoryID === undefined
         ? response
-        : response.filter(item => item.attributes.transactions[0].category_id === categoryID);
+        : response.filter(item => item.categoryId === categoryID);
 
     return (
         <>
@@ -81,16 +71,16 @@ export default function TransactionList() {
                         </TableHead>
                         <TableBody>
                             {txns.map(item => (
-                                <TableRow key={item.id} className="linkedRow">
+                                <TableRow key={item.key} className="linkedRow">
                                     <TableCell>
                                         <Link to={"/txn/" + item.id}>
-                                            {item.attributes.transactions[0].description}
+                                            {item.description}
                                         </Link>
                                     </TableCell>
-                                    <TableCell>{parseFloat(item.attributes.transactions[0].amount).toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 })}</TableCell>
-                                    <TableCell><AccountIcon account_id={item.attributes.transactions[0].source_id} /> <span className="srcName">{item.attributes.transactions[0].source_name}</span></TableCell>
-                                    <TableCell>{item.attributes.transactions[0].destination_name}</TableCell>
-                                    <TableCell><FriendlyDate date={item.attributes.transactions[0].date} /></TableCell>
+                                    <TableCell>{item.amount.toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 })}</TableCell>
+                                    <TableCell><AccountIcon account_id={item.sourceId} /> <span className="srcName">{item.sourceName}</span></TableCell>
+                                    <TableCell>{item.destinationName}</TableCell>
+                                    <TableCell><FriendlyDate date={item.date} /></TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

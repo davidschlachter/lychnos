@@ -50,7 +50,7 @@ test('shows the API error when fetching summaries fails', async () => {
 
 test('switches category requests and restores scroll only on returning to the summary', async () => {
     const detail = {
-        name: 'Rent', amount: '-1200', sum: '0', totals: [],
+        id: 2, name: 'Rent', amount: '-1200', sum: '0', totals: [],
         start: '2026-01-01', end: '2027-01-01',
     };
     vi.stubGlobal('scrollTo', vi.fn());

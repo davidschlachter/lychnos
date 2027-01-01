@@ -2,10 +2,11 @@ import React from 'react';
 import EditBudgetForm from './EditBudgetForm';
 import Header from './Header';
 import Spinner from './Spinner';
+import { categories as normalizeCategories, categoryBudgets } from './apiResponses';
 import fetchJson from './fetchJson';
 
 function createBudget(categories, budgets) {
-    const amounts = Object.fromEntries(budgets.map(({ category, amount }) => [category, amount]));
+    const amounts = Object.fromEntries(budgets.map(({ categoryId, amount }) => [categoryId, amount]));
     const sorted = [...categories].sort((a, b) => a.name.localeCompare(b.name));
     const budget = Object.fromEntries(sorted.map(({ id, name }) => {
         const amount = String(amounts[id] ?? 0);
@@ -24,8 +25,8 @@ export default function EditBudget() {
         async function loadBudget() {
             try {
                 const [categories, budgets] = await Promise.all([
-                    fetchJson('/api/categories/', { signal }),
-                    fetchJson('/api/categorybudgets/', { signal }),
+                    fetchJson('/api/categories/', { signal }, normalizeCategories),
+                    fetchJson('/api/categorybudgets/', { signal }, categoryBudgets),
                 ]);
                 if (!signal.aborted) setModel(createBudget(categories, budgets));
             } catch {

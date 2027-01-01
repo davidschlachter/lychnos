@@ -1,3 +1,4 @@
+import { bigPicture } from './apiResponses';
 import useFetch from "./useFetch";
 import Header from './Header';
 import Spinner from './Spinner'
@@ -6,12 +7,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
 export default function BigPicture() {
-    const { response, error, loading } = useFetch(
-        "/api/bigpicture/",
-        {
-            query: {},
-        }
-    );
+    const { response, error, loading } = useFetch('/api/bigpicture/', { normalize: bigPicture });
 
     if (loading) {
         return (
@@ -24,36 +20,27 @@ export default function BigPicture() {
     if (error) {
         return <div className="error">{error}</div>;
     }
-    if (typeof response !== 'undefined' && "error" in response) {
-        return <div className="error">Error: {response.error}</div>;
-    }
 
-    const net_worth = parseFloat(response.net_worth)
+    const { netWorth, incomeTwelveMonths, expensesTwelveMonths, incomeThreeMonths, expensesThreeMonths } = response;
 
     // Essentially, this page calculates how long, at the current savings rate,
     // it will take for 4% of net worth (approximate withdrawal rate) to be
     // equal to our current annual spending.
-    const income_twelve_months = parseFloat(response.income_twelve_months)
-    const expenses_twelve_months = parseFloat(response.expenses_twelve_months)
-
-    const income_three_months = parseFloat(response.income_three_months)
-    const expenses_three_months = parseFloat(response.expenses_three_months)
-
-    const current_year = new Date().getFullYear()
+    const currentYear = new Date().getFullYear()
 
     const assumedInterestRate = 0.04
     const discountRate = assumedInterestRate / (1 + assumedInterestRate)
 
-    const savingsNeededToRetire = (-1 * expenses_twelve_months) / assumedInterestRate
-    const annualAmountSaved = (income_twelve_months + expenses_twelve_months)
-    const yearsToSave = Math.log((annualAmountSaved + savingsNeededToRetire * discountRate) / (annualAmountSaved + discountRate * net_worth)) / Math.log(assumedInterestRate + 1)
+    const savingsNeededToRetire = (-1 * expensesTwelveMonths) / assumedInterestRate
+    const annualAmountSaved = (incomeTwelveMonths + expensesTwelveMonths)
+    const yearsToSave = Math.log((annualAmountSaved + savingsNeededToRetire * discountRate) / (annualAmountSaved + discountRate * netWorth)) / Math.log(assumedInterestRate + 1)
 
     return (
         <>
             <Header back_visibility="visible" title="Big Picture"></Header>
             <Box sx={{ p: 2, pb: 8 }}>
                 <Typography variant="body1" component="div" align="center" gutterBottom>
-                    Net worth is currently <span className="bigPictureNumber">${formatDollars(net_worth)}</span>
+                    Net worth is currently <span className="bigPictureNumber">${formatDollars(netWorth)}</span>
                 </Typography>
                 <br />
                 <Typography variant="h6" component="div" align="center" gutterBottom>
@@ -64,21 +51,21 @@ export default function BigPicture() {
                         <tbody>
                             <tr>
                                 <td>made</td>
-                                <td>${formatDollars(income_three_months)}</td>
+                                <td>${formatDollars(incomeThreeMonths)}</td>
                             </tr>
                             <tr>
                                 <td>spent</td>
-                                <td>${formatDollars(-1 * expenses_three_months)}</td>
+                                <td>${formatDollars(-1 * expensesThreeMonths)}</td>
                             </tr>
                             <tr>
                                 <td>saved</td>
-                                <td>${formatDollars(income_three_months + expenses_three_months)}</td>
+                                <td>${formatDollars(incomeThreeMonths + expensesThreeMonths)}</td>
                             </tr>
                         </tbody>
                     </table>
                 </Typography>
                 <Typography variant="body1" component="div" align="center" gutterBottom>
-                    Savings rate: <span className="bigPictureNumber">{Math.round(((income_three_months + expenses_three_months) / income_three_months) * 100)}% of income saved</span>
+                    Savings rate: <span className="bigPictureNumber">{Math.round(((incomeThreeMonths + expensesThreeMonths) / incomeThreeMonths) * 100)}% of income saved</span>
                 </Typography>
                 <br />
                 <Typography variant="h6" component="div" align="center" gutterBottom>
@@ -89,21 +76,21 @@ export default function BigPicture() {
                         <tbody>
                             <tr>
                                 <td>made</td>
-                                <td>${formatDollars(income_twelve_months)}</td>
+                                <td>${formatDollars(incomeTwelveMonths)}</td>
                             </tr>
                             <tr>
                                 <td>spent</td>
-                                <td>${formatDollars(-1 * expenses_twelve_months)}</td>
+                                <td>${formatDollars(-1 * expensesTwelveMonths)}</td>
                             </tr>
                             <tr>
                                 <td>saved</td>
-                                <td>${formatDollars(income_twelve_months + expenses_twelve_months)}</td>
+                                <td>${formatDollars(incomeTwelveMonths + expensesTwelveMonths)}</td>
                             </tr>
                         </tbody>
                     </table>
                 </Typography>
                 <Typography variant="body1" component="div" align="center" gutterBottom>
-                    Savings rate: <span className="bigPictureNumber">{Math.round(((income_twelve_months + expenses_twelve_months) / income_twelve_months) * 100)}% of income saved</span>
+                    Savings rate: <span className="bigPictureNumber">{Math.round(((incomeTwelveMonths + expensesTwelveMonths) / incomeTwelveMonths) * 100)}% of income saved</span>
                 </Typography>
                 <br />
                 <Typography variant="h6" component="div" align="center" gutterBottom>
@@ -113,7 +100,7 @@ export default function BigPicture() {
                     Based on 12-month expenses, need ${formatDollars(Math.round(savingsNeededToRetire / 1000) * 1000)} to retire.
                 </Typography>
                 <Typography variant="body1" component="div" align="center" gutterBottom>
-                    Based on 12-month savings rate, this will take <span className="bigPictureNumber">{Math.round(yearsToSave)} years</span> (i.e. {current_year + Math.round(yearsToSave)})
+                    Based on 12-month savings rate, this will take <span className="bigPictureNumber">{Math.round(yearsToSave)} years</span> (i.e. {currentYear + Math.round(yearsToSave)})
                 </Typography>
             </Box>
         </>
