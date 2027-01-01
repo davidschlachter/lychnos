@@ -83,3 +83,45 @@ test('allows manual account entry when the account lookup fails', async () => {
     }
     expect(fireEvent.submit(form)).toBe(true);
 });
+
+test('matches only a complete, selectable category on description blur and respects manual choices', async () => {
+    vi.stubGlobal('fetch', vi.fn(async url => Response.json(url === '/api/categories/' ? [
+        { id: 1, name: 'Groceries' }, { id: 2, name: 'Rent' }, { id: 3, name: 'Hidden', ignore: true },
+    ] : [])));
+    render(<MemoryRouter><NewTxn /></MemoryRouter>);
+    const category = await screen.findByRole('combobox', { name: /Category/ });
+    const description = screen.getByLabelText(/Description/);
+    for (const value of ['Groc', 'Hidden', '   ']) {
+        fireEvent.change(description, { target: { value } });
+        fireEvent.blur(description);
+        expect(category.value).toBe('');
+    }
+    fireEvent.change(description, { target: { value: '  gRoCeRiEs  ' } });
+    expect(category.value).toBe('');
+    fireEvent.blur(description);
+    expect(category.value).toBe('Groceries');
+    expect(new FormData(category.form).get('category_name')).toBe('Groceries');
+
+    fireEvent.focus(category);
+    fireEvent.click(await screen.findByRole('option', { name: 'Rent' }));
+    fireEvent.blur(description);
+    expect(category.value).toBe('Rent');
+
+    fireEvent.change(category, { target: { value: '' } });
+    expect(category.value).toBe('');
+    fireEvent.blur(description);
+    expect(category.value).toBe('Groceries');
+});
+
+test('matches a description blurred before categories finish loading', async () => {
+    const pending = Promise.withResolvers();
+    vi.stubGlobal('fetch', vi.fn(url => url === '/api/categories/'
+        ? pending.promise : Promise.resolve(Response.json([]))));
+    render(<MemoryRouter><NewTxn /></MemoryRouter>);
+    const description = screen.getByLabelText(/Description/);
+    fireEvent.change(description, { target: { value: 'rent' } });
+    fireEvent.blur(description);
+    pending.resolve(Response.json([{ id: 1, name: 'Rent' }]));
+    const category = await screen.findByRole('combobox', { name: /Category/ });
+    expect(category.value).toBe('Rent');
+});

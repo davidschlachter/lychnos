@@ -51,6 +51,27 @@ export default function NewTxn() {
     const { response, loading, error } = useFetch(api.accounts);
     const options = React.useMemo(() => accountOptions(response), [response]);
     const accountProps = { options, loading, error };
+    const categories = useFetch(api.categories);
+    const categoryOptions = React.useMemo(() => (categories.response ?? [])
+        .filter(category => !category.ignore)
+        .map(category => category.name)
+        .sort(), [categories.response]);
+    const [selectedCategory, setSelectedCategory] = React.useState(null);
+    const [blurredDescription, setBlurredDescription] = React.useState('');
+    // A blur can happen before the category request finishes.
+    const category = selectedCategory ?? (blurredDescription
+        ? categoryOptions.find(name => name.trim().toLowerCase() === blurredDescription)
+        : null) ?? null;
+
+    function handleDescriptionBlur(event) {
+        if (!category) setBlurredDescription(event.target.value.trim().toLowerCase());
+    }
+
+    function handleCategoryChange(value) {
+        setBlurredDescription('');
+        setSelectedCategory(value);
+    }
+
     const [submitted, setSubmitted] = React.useState(false);
     const [message, setMessage] = React.useState('');
 
@@ -80,6 +101,7 @@ export default function NewTxn() {
                         name="description"
                         id="description"
                         label="Description"
+                        onBlur={handleDescriptionBlur}
                         variant="outlined"
                         margin="normal"
                         autoComplete="off"
@@ -97,7 +119,15 @@ export default function NewTxn() {
                         slotProps={{ htmlInput: { max: '9999-12-31' } }}
                         defaultValue={localDate(today)}
                     />
-                    <CategoriesInput name="category_name" label="Category" />
+                    <CategoriesInput
+                        name="category_name"
+                        label="Category"
+                        options={categoryOptions}
+                        loading={categories.loading}
+                        error={categories.error}
+                        value={category}
+                        onChange={handleCategoryChange}
+                    />
                     <TextField
                         required
                         id="amount"
