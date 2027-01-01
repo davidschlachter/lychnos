@@ -15,27 +15,22 @@ import Typography from '@mui/material/Typography';
 
 const signedDecimal = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
 
-export default function EditBudgetForm(props) {
-    const [error, setError] = React.useState(false);
-    const [submitted, setSubmitted] = React.useState(false);
-    const [budget, setBudget] = React.useState(() =>
-        Object.fromEntries(Object.entries(props.seed).map(([id, amount]) =>
-            [id, { enabled: Number(amount) !== 0, amount: String(amount) }]
-        ))
-    );
-    const categories = React.useMemo(() =>
-        [...props.categories].sort((a, b) => a.name.localeCompare(b.name)), [props.categories]);
+export default function EditBudgetForm({ budget, onChange }) {
+    const [status, setStatus] = React.useState('idle');
+    const submitted = status === 'saving';
 
     function updateBudget(id, change) {
-        setBudget(previous => ({ ...previous, [id]: { ...previous[id], ...change } }));
-        setError(false);
+        onChange(id, change);
+        setStatus('idle');
     }
 
     const invalid = new Set();
+    const entries = [];
     let income = 0;
     let expenses = 0;
-    for (const [id, { enabled, amount }] of Object.entries(budget)) {
+    for (const { id, enabled, amount } of budget) {
         if (!enabled) continue;
+        entries.push({ category: Number(id), amount });
         const value = Number(amount);
         if (!signedDecimal.test(amount) || !Number.isFinite(value)) invalid.add(id);
         else if (value > 0) income += value;
@@ -44,31 +39,24 @@ export default function EditBudgetForm(props) {
 
     async function submitForm(event) {
         event.preventDefault();
-        if (invalid.size || submitted) return;
-        setSubmitted(true);
-        setError(false);
+        if (!budget.length || invalid.size || submitted) return;
+        setStatus('saving');
         try {
-            const entries = Object.entries(budget)
-                .filter(([, row]) => row.enabled)
-                .map(([id, row]) => ({ category: Number(id), amount: row.amount }));
             // The replacement API rejects empty arrays and skips zero amounts.
-            if (entries.length === 0 && categories.length) {
-                entries.push({ category: Number(categories[0].id), amount: '0' });
-            }
+            const payload = entries.length ? entries : [{ category: Number(budget[0].id), amount: '0' }];
             const response = await fetch('/api/categorybudgets/', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(entries),
+                body: JSON.stringify(payload),
             });
             if (response.status === 201) {
                 window.location.href = '/app/';
                 return;
             }
-            setError(true);
+            setStatus('error');
         } catch {
-            setError(true);
+            setStatus('error');
         }
-        setSubmitted(false);
     }
 
     return (
@@ -90,14 +78,14 @@ export default function EditBudgetForm(props) {
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {categories.map(item => (
-                                <EditCategoryRow key={item.id} id={item.id} name={item.name} row={budget[item.id]}
-                                    invalid={invalid.has(String(item.id))} saving={submitted} updateFunc={updateBudget} />
+                            {budget.map(row => (
+                                <EditCategoryRow key={row.id} row={row}
+                                    invalid={invalid.has(row.id)} saving={submitted} onChange={updateBudget} />
                             ))}
                         </TableBody>
                     </Table>
                 </TableContainer>
-                {error && <p role="alert">Could not save your budget. Please try again.</p>}
+                {status === 'error' && <p role="alert">Could not save your budget. Please try again.</p>}
                 <Stack direction="column" sx={{ justifyContent: "center" }}>
                     <Button
                         variant="contained"
@@ -105,7 +93,7 @@ export default function EditBudgetForm(props) {
                         size="large"
                         align="center"
                         loading={submitted}
-                        disabled={submitted}
+                        disabled={submitted || !budget.length}
                         startIcon={<SaveIcon />}
                         loadingPosition="start"
                         sx={{ m: 1 }}

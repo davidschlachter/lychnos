@@ -1,16 +1,22 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import EditBudgetForm from './EditBudgetForm';
+import { MemoryRouter } from 'react-router-dom';
+import axios from 'axios';
+import EditBudget from './EditBudget';
+
+vi.mock('axios', () => ({ default: vi.fn() }));
 
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
 });
 
-function renderBudget() {
+async function renderBudget() {
     vi.stubGlobal('fetch', vi.fn());
-    render(<EditBudgetForm categories={[{ id: 1, name: 'Rent' }, { id: 2, name: 'Pay' }]}
-        seed={{ 1: '-1000', 2: '2000' }} />);
+    axios.mockResolvedValueOnce({ data: [{ id: 1, name: 'Rent' }, { id: 2, name: 'Pay' }, { id: 3, name: 'Food' }] })
+        .mockResolvedValueOnce({ data: [{ category: 1, amount: '-1000' }, { category: 2, amount: '2000' }] });
+    render(<MemoryRouter><EditBudget /></MemoryRouter>);
+    await screen.findByLabelText('Rent amount');
     return {
         rent: screen.getByLabelText('Rent amount'),
         pay: screen.getByLabelText('Pay amount'),
@@ -19,7 +25,7 @@ function renderBudget() {
 }
 
 test('blocks invalid amounts and retains both edits through correction and retry', async () => {
-    const { rent, pay, save } = renderBudget();
+    const { rent, pay, save } = await renderBudget();
     expect(save.form).toBeTruthy();
     fireEvent.change(pay, { target: { value: '+2500.75' } });
     for (const value of ['', '-', '1.2.3', '1e3', '12abc']) {
@@ -38,7 +44,7 @@ test('blocks invalid amounts and retains both edits through correction and retry
         await screen.findByRole('alert');
         expect(fetch).toHaveBeenCalledTimes(attempt);
         expect(JSON.parse(fetch.mock.calls[attempt - 1][1].body)).toEqual([
-            { category: 1, amount: '-990.50' }, { category: 2, amount: '+2500.75' },
+            { category: 2, amount: '+2500.75' }, { category: 1, amount: '-990.50' },
         ]);
         expect(rent.value).toBe('-990.50');
         expect(save.disabled).toBe(false);
@@ -46,7 +52,7 @@ test('blocks invalid amounts and retains both edits through correction and retry
 });
 
 test('unchecked categories are omitted even with an unfinished edit', async () => {
-    const { rent, save } = renderBudget();
+    const { rent, save } = await renderBudget();
     fireEvent.change(rent, { target: { value: '-' } });
     fireEvent.click(screen.getByLabelText('Rent'));
     fetch.mockRejectedValueOnce(new Error('offline'));
@@ -58,7 +64,7 @@ test('unchecked categories are omitted even with an unfinished edit', async () =
 });
 
 test('unchecking removes amounts from totals and allows clearing the entire budget', async () => {
-    const { rent, save } = renderBudget();
+    const { rent, save } = await renderBudget();
     fireEvent.click(screen.getByLabelText('Rent'));
     expect(rent.value).toBe('');
     expect(screen.getByText(/Net: \$2000\.00/)).toBeTruthy();
@@ -70,4 +76,17 @@ test('unchecking removes amounts from totals and allows clearing the entire budg
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual([{ category: expect.any(Number), amount: '0' }]);
     fireEvent.click(screen.getByLabelText('Rent'));
     expect(rent.value).toBe('-1000');
+});
+
+test('newly enabled categories drive both totals and submitted amounts', async () => {
+    const { save } = await renderBudget();
+    const food = screen.getByLabelText('Food amount');
+    expect(food.disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText('Food'));
+    fireEvent.change(food, { target: { value: '-120.50' } });
+    expect(screen.getByText(/Net: \$879\.50/)).toBeTruthy();
+    fetch.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.click(save);
+    await screen.findByRole('alert');
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toContainEqual({ category: 3, amount: '-120.50' });
 });

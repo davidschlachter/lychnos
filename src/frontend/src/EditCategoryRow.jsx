@@ -2,7 +2,8 @@ import TableCell from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 
-export default function EditCategoryRow({ id, name, row, invalid, saving, updateFunc }) {
+export default function EditCategoryRow({ row, invalid, saving, onChange }) {
+    const { id, name } = row;
     return (
         <TableRow>
             <TableCell>
@@ -11,7 +12,7 @@ export default function EditCategoryRow({ id, name, row, invalid, saving, update
                         type="checkbox"
                         checked={row.enabled}
                         disabled={saving}
-                        onChange={event => updateFunc(id, { enabled: event.target.checked })}
+                        onChange={event => onChange(id, { enabled: event.target.checked })}
                     /> {name}
                 </label>
             </TableCell>
@@ -25,7 +26,7 @@ export default function EditCategoryRow({ id, name, row, invalid, saving, update
                     margin="normal"
                     autoComplete="off"
                     value={row.enabled ? row.amount : ''}
-                    onChange={event => updateFunc(id, { amount: event.target.value })}
+                    onChange={event => onChange(id, { amount: event.target.value })}
                     error={invalid}
                     helperText={invalid ? 'Enter an amount such as -1200.50 or +250.' : ''}
                     slotProps={{ htmlInput: { 'aria-label': name + ' amount' } }}

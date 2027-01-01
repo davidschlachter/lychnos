@@ -1,50 +1,48 @@
 import React from 'react';
 import EditBudgetForm from './EditBudgetForm';
 import Header from './Header';
-import Spinner from './Spinner'
+import Spinner from './Spinner';
 import axios from 'axios';
 
-export default function EditBudget() {
-    const [resp, setResp] = React.useState({ categories: null, seedBudget: null, loading: true });
-    React.useEffect(() => {
-        const fetchData = async () => {
-            const catsGlobal = await axios("/api/categories/");
-            const cbsGlobal = await axios("/api/categorybudgets/");
-            const seed = (function () {
-                let bgt = {};
-                for (const c of catsGlobal.data) {
-                    bgt[c.id] = getAmount(c.id, cbsGlobal.data);
-                }
-                return bgt;
-            })();
-            setResp({ categories: catsGlobal.data, seedBudget: seed, loading: false });
-        };
-        fetchData();
-    }, []);
-
-    if (resp.loading === true) {
-        return (
-            <>
-                <Header back_visibility="visible" title="Edit budget"></Header>
-                <Spinner />
-            </>
-        );
-    } else {
-        return (
-            <>
-                <Header back_visibility="visible" title="Edit budget" budgetedit={false}></Header>
-                <EditBudgetForm categories={resp.categories} seed={resp.seedBudget} />
-            </>
-        );
-    }
-
+function createBudget(categories, budgets) {
+    const amounts = new Map(budgets.map(({ category, amount }) => [category, amount]));
+    return categories.map(({ id, name }) => {
+        const amount = String(amounts.get(id) ?? 0);
+        return { id, name, amount, enabled: Number(amount) !== 0 };
+    }).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function getAmount(categoryID, categorybudgets) {
-    for (const cb of categorybudgets) {
-        if (cb.category === categoryID) {
-            return cb.amount;
+export default function EditBudget() {
+    const [budget, setBudget] = React.useState(null);
+    const [loadFailed, setLoadFailed] = React.useState(false);
+
+    React.useEffect(() => {
+        const controller = new AbortController();
+        const { signal } = controller;
+        async function loadBudget() {
+            try {
+                const [categories, budgets] = await Promise.all([
+                    axios('/api/categories/', { signal }),
+                    axios('/api/categorybudgets/', { signal }),
+                ]);
+                if (!signal.aborted) setBudget(createBudget(categories.data, budgets.data));
+            } catch {
+                if (!signal.aborted) setLoadFailed(true);
+            }
         }
+        loadBudget();
+        return () => controller.abort();
+    }, []);
+
+    function updateRow(id, change) {
+        setBudget(rows => rows.map(row => row.id === id ? { ...row, ...change } : row));
     }
-    return 0;
+
+    return (
+        <>
+            <Header back_visibility="visible" title="Edit budget" />
+            {loadFailed ? <p role="alert">Could not load the budget.</p> :
+                budget ? <EditBudgetForm budget={budget} onChange={updateRow} /> : <Spinner />}
+        </>
+    );
 }
