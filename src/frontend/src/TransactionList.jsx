@@ -1,11 +1,10 @@
-import * as React from 'react';
 import './TransactionList.css';
-import AccountIcon from './AccountIcon.js';
-import FriendlyDate from './FriendlyDate.js';
-import Spinner from './Spinner.js';
+import AccountIcon from './AccountIcon';
+import FriendlyDate from './FriendlyDate';
+import Spinner from './Spinner';
 import useFetch from "./useFetch";
 import Box from '@mui/material/Box';
-import Header from './Header.js';
+import Header from './Header';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';

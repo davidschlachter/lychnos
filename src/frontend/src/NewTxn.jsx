@@ -1,7 +1,7 @@
 import * as React from 'react';
-import AccountsInput from "./AccountsInput.js";
-import CategoriesInput from "./CategoriesInput.js";
-import Header from './Header.js';
+import AccountsInput from "./AccountsInput";
+import CategoriesInput from "./CategoriesInput";
+import Header from './Header';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button'
 import SaveIcon from '@mui/icons-material/Save';

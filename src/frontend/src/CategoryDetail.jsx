@@ -1,11 +1,11 @@
 import React from 'react';
 import AmountLeft from './AmountLeft';
 import Box from '@mui/material/Box';
-import FillBar from './FillBar.js';
-import Header from './Header.js';
-import LeftToday from './LeftToday.js';
+import FillBar from './FillBar';
+import Header from './Header';
+import LeftToday from './LeftToday';
 import Paper from '@mui/material/Paper';
-import Spinner from './Spinner.js';
+import Spinner from './Spinner';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -87,11 +87,10 @@ class CategoryDetail extends React.Component {
         } else if (typeof details !== 'undefined' && "error" in details) {
             return <div>Error: {details.error}</div>;
         } else {
-            let timeSpent = 0
             let start = new Date(details[0].start)
             let end = new Date(details[0].end)
             let now = new Date()
-            timeSpent = (Math.abs(now - start) / Math.abs(end - start)) * 100
+            const timeSpent = (Math.abs(now - start) / Math.abs(end - start)) * 100
             let totalSpent = 0
             details[0].totals.map(item => (
                 totalSpent += Math.round(parseFloat(item.earned) + parseFloat(item.spent))

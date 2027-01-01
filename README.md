@@ -8,11 +8,26 @@ Use [Firefly III](https://github.com/firefly-iii/firefly-iii) to store transacti
 
 ## Local development
 
-Prerequisites: working installations of Go and NodeJS.
+Prerequisites: working installations of Go and NodeJS with npm.
 
 Make sure you have a working installation of `firefly-iii`. In `src/backend`, copy `.env.sample` to `.env` and update the `firefly-iii` API key (in Firefly: Options > Profile > OAuth > Personal Access Tokens) and URL. The database connection string is optional (if unspecified, a SQLite file will be created in `src/backend`).
 
 Then, simply `make -j2 dev`, which will start the backend and frontend, and restart either if their source files are changed.
+
+Open [Lychnos](http://localhost:3000/app/) in your browser. Vite serves the frontend under `/app/` and proxies `/api/` requests to the backend on port 8080. Use `make frontend.watch` to start just the frontend.
+
+### Frontend checks
+
+Run these commands from `src/frontend`.
+
+```sh
+npm ci
+npm run lint
+npm test
+npm run build
+```
+
+To check the production build locally, run `npm run preview` and open the printed URL under `/app/`. Keep the backend running for API requests.
 
 ## Deployments
 

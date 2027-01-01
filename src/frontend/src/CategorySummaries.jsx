@@ -1,9 +1,9 @@
 import React from 'react';
 import './CategorySummaries.css';
-import FillBar from './FillBar.js'
-import Spinner from './Spinner.js'
+import FillBar from './FillBar'
+import Spinner from './Spinner'
 import Box from '@mui/material/Box';
-import Header from './Header.js';
+import Header from './Header';
 import LeftToday from './LeftToday';
 import Paper from '@mui/material/Paper';
 import Table from '@mui/material/Table';
@@ -106,11 +106,10 @@ class CategorySummaries extends React.Component {
                 </>
             );
         } else {
-            let timeSpent = 0
             let start = new Date(summaries_data[0].start)
             let end = new Date(summaries_data[0].end)
             let now = new Date()
-            timeSpent = (Math.abs(now - start) / Math.abs(end - start)) * 100
+            const timeSpent = (Math.abs(now - start) / Math.abs(end - start)) * 100
 
             const summaries = [...summaries_data].sort((a, b) => {
                 // Sort by whatever is greater for a given category: the amount

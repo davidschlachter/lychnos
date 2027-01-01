@@ -1,7 +1,6 @@
-import React from 'react';
 import useFetch from "./useFetch";
-import Header from './Header.js';
-import Spinner from './Spinner.js'
+import Header from './Header';
+import Spinner from './Spinner'
 import './BigPicture.css';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';

@@ -12,7 +12,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 export default function Header(props) {
     // Add future sub-menus items here as OR conditions
-    let show_hamburger = Boolean(props.budgetedit) ? "visible" : "hidden"
+    let show_hamburger = props.budgetedit ? "visible" : "hidden"
     const [anchorEl, setAnchorEl] = React.useState(null);
     const handleMenu = (event) => {
         setAnchorEl(event.currentTarget);

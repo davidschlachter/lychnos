@@ -1,5 +1,5 @@
 import React from 'react';
-import EditCategoryRow from './EditCategoryRow.js';
+import EditCategoryRow from './EditCategoryRow';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper';
@@ -91,12 +91,12 @@ export default function EditBudget(props) {
                         </TableHead>
                         <TableBody>
                             {categories.map(item => (
-                                <EditCategoryRow id={item.id} name={item.name} amount={getAmount(item.id, categorybudgets)} updateFunc={updateBudget} />
+                                <EditCategoryRow key={item.id} id={item.id} name={item.name} amount={getAmount(item.id, categorybudgets)} updateFunc={updateBudget} />
                             ))}
                         </TableBody>
                     </Table>
                 </TableContainer>
-                <Stack direction="column" justifyContent="center">
+                <Stack direction="column" sx={{ justifyContent: "center" }}>
                     <Button
                         variant="contained"
                         name="submitButton"

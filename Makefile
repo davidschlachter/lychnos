@@ -8,10 +8,10 @@ frontend: frontend.install
 	cd src/frontend && npm run build
 
 frontend.install:
-	cd src/frontend && npm install
+	cd src/frontend && npm ci
 
 frontend.watch: frontend.install
-	cd src/frontend && BROWSER=none npm run start
+	cd src/frontend && npm run start
 
 dev: backend.watch frontend.watch
 

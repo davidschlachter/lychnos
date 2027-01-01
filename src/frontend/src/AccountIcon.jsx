@@ -1,4 +1,3 @@
-import * as React from 'react';
 
 export default function AccountIcon(props) {
     /* This is just a table of my personal asset account IDs. If you're also

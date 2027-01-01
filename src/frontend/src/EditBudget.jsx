@@ -1,7 +1,7 @@
 import React from 'react';
-import EditBudgetForm from './EditBudgetForm.js';
-import Header from './Header.js';
-import Spinner from './Spinner.js'
+import EditBudgetForm from './EditBudgetForm';
+import Header from './Header';
+import Spinner from './Spinner'
 import axios from 'axios';
 
 export default function EditBudget() {
