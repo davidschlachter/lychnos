@@ -2,7 +2,6 @@ package categorybudget_test
 
 import (
 	"bytes"
-	"database/sql"
 	"encoding/json"
 	"io/ioutil"
 	"net/http"
@@ -26,8 +25,8 @@ func TestHandle(t *testing.T) {
 
 	// Insert
 	mock.ExpectBegin()
-	mock.ExpectQuery(`SELECT id, budget, category, amount FROM category_budgets;`).
-		WillReturnError(sql.ErrNoRows)
+	mock.ExpectExec(`DELETE FROM category_budgets WHERE budget`).WithArgs(1).
+		WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectExec(`INSERT INTO category_budgets`).
 		WithArgs(1, 1, "1000").
 		WillReturnResult(sqlmock.NewResult(1, 1))
@@ -45,11 +44,8 @@ func TestHandle(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(1, 1))
 	// Replace
 	mock.ExpectBegin()
-	mock.ExpectQuery(`SELECT id, budget, category, amount FROM category_budgets;`).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "budget", "category", "amount"}).
-			AddRow(1, 1, 1, "1000"))
-	mock.ExpectExec(`DELETE FROM category_budgets WHERE id`).WithArgs(1).
-		WillReturnResult(sqlmock.NewResult(1, 1))
+	mock.ExpectExec(`DELETE FROM category_budgets WHERE budget`).WithArgs(1).
+		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(`INSERT INTO category_budgets`).
 		WithArgs(1, 1, "25").
 		WillReturnResult(sqlmock.NewResult(1, 1))

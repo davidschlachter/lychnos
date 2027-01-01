@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"regexp"
@@ -196,37 +197,48 @@ func (c *CategoryBudgets) delete(w http.ResponseWriter, req *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// upsert will remove all CategoryBudgets for the current Budget,
-// replacing them with the provided CategoryBudgets.
+// A missing or null amount must never be interpreted as an explicit zero.
+type replacementEntry struct {
+	Budget   int              `json:"budget"`
+	Category int              `json:"category"`
+	Amount   *decimal.Decimal `json:"amount"`
+}
+
+func decodeReplacement(r io.Reader) ([]replacementEntry, error) {
+	var entries []replacementEntry
+	decoder := json.NewDecoder(r)
+	if err := decoder.Decode(&entries); err != nil || decoder.Decode(new(any)) != io.EOF {
+		return nil, errors.New("expected a single JSON array of category budgets with valid amounts")
+	}
+	if len(entries) == 0 {
+		return nil, errors.New("at least one category budget is required")
+	}
+	seen := make(map[int]bool, len(entries))
+	for _, entry := range entries {
+		if entry.Budget < 0 || entry.Budget != entries[0].Budget {
+			return nil, errors.New("all entries must refer to the same valid budget")
+		}
+		if entry.Category <= 0 || entry.Amount == nil {
+			return nil, errors.New("each entry requires a positive category ID and an amount")
+		}
+		if seen[entry.Category] {
+			return nil, fmt.Errorf("duplicate category ID %d", entry.Category)
+		}
+		seen[entry.Category] = true
+	}
+	return entries, nil
+}
+
+// upsert replaces all category allocations for one budget.
 func (c *CategoryBudgets) upsert(w http.ResponseWriter, req *http.Request) {
-	const (
-		q_create = "INSERT INTO category_budgets (budget, category, amount) VALUES(?, ?, ?);"
-		q_delete = "DELETE FROM category_budgets WHERE id = ?;"
-	)
-
-	var (
-		cbs    []CategoryBudget
-		budget int
-		err    error
-	)
-
-	// Since we are doing multiple database operations, use a transaction
-	tx, err := c.db.Begin()
+	cbs, err := decodeReplacement(req.Body)
 	if err != nil {
-		httperror.Send(w, req, http.StatusInternalServerError, fmt.Sprintf("Failed to begin database transaction: %s", err))
-		return
-	}
-	defer tx.Rollback()
-
-	json.NewDecoder(req.Body).Decode(&cbs)
-	if len(cbs) == 0 {
-		httperror.Send(w, req, http.StatusBadRequest, "Could not find any category budgets in request")
+		httperror.Send(w, req, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	// All cb's in a request must refer to the same budget. If the budget is not
-	// provided, use the current one.
-	if cbs[0].Budget == 0 {
+	budget := cbs[0].Budget
+	if budget == 0 {
 		bgts, err := c.b.List()
 		if err != nil {
 			httperror.Send(w, req, http.StatusInternalServerError, fmt.Sprintf("Could not list budgets: %s", err))
@@ -244,51 +256,27 @@ func (c *CategoryBudgets) upsert(w http.ResponseWriter, req *http.Request) {
 			httperror.Send(w, req, http.StatusInternalServerError, "Could not identify the current budget")
 			return
 		}
-	} else {
-		budget = cbs[0].Budget
-		for _, cb := range cbs {
-			if cb.Budget != budget {
-				httperror.Send(w, req, http.StatusBadRequest, fmt.Sprintf("Got budget ID %d, expected %d. All category budgets in request must be for a single budget.", cb.Budget, budget))
-				return
-			}
-		}
 	}
 
-	// upsertMultiple replaces all categoryBudgets for the budget. Delete before inserting.
-	previous, err := c.List()
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		httperror.Send(w, req, http.StatusInternalServerError, fmt.Sprintf("Could not list previous category budgets: %s", err))
+	tx, err := c.db.Begin()
+	if err != nil {
+		httperror.Send(w, req, http.StatusInternalServerError, fmt.Sprintf("Failed to begin database transaction: %s", err))
 		return
 	}
-	for _, p := range previous {
-		if p.Budget == budget {
-			_, err = tx.Exec(q_delete, p.ID)
-			if err != nil {
-				log.Printf("failed to delete CategoryBudget: %s", err)
-				httperror.Send(w, req, http.StatusInternalServerError, fmt.Sprintf("Could not delete previous category budget: %s", err))
-				return
-			}
-		}
+	defer tx.Rollback()
+
+	if _, err := tx.Exec("DELETE FROM category_budgets WHERE budget = ?", budget); err != nil {
+		httperror.Send(w, req, http.StatusInternalServerError, "Could not delete previous category budgets")
+		return
 	}
 
-	// Ensure that no two category budgets share the same category
-	cats := make(map[int]struct{})
-	for _, cb := range cbs {
-		_, ok := cats[cb.Category]
-		if !ok {
-			cats[cb.Category] = struct{}{}
-		} else {
-			httperror.Send(w, req, http.StatusBadRequest, fmt.Sprintf("Got at least two category budgets for category ID %d, expected at most one.", cb.Category))
-			return
-		}
-	}
-
+	const insert = "INSERT INTO category_budgets (budget, category, amount) VALUES(?, ?, ?)"
 	// Insert the new category budgets for the budget
 	for _, cb := range cbs {
 		if cb.Amount.IsZero() {
 			continue // skip empty category budgets
 		}
-		_, err = tx.Exec(q_create, budget, cb.Category, cb.Amount)
+		_, err = tx.Exec(insert, budget, cb.Category, *cb.Amount)
 		if err != nil {
 			log.Printf("failed to upsert CategoryBudget: %s", err)
 			httperror.Send(w, req, http.StatusInternalServerError, fmt.Sprintf("Could not upsert categorybudget: %s", err))
